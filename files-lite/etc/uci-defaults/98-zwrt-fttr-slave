@@ -1,0 +1,55 @@
+#!/bin/sh
+# Lite edition on G100P-17N3 = slave unit. Without a master this unit is an
+# ordinary router (192.168.1.1, DHCP server). Done once after flashing and again
+# after a factory reset; changes made later in LuCI survive sysupgrade.
+#
+# Differences from the G7615AV5 Lite edition, and why:
+# - The G100P has one upstream optical BoB, a GN28L95 for XG-PON (1270 nm TX /
+#   1577 nm RX). It has no second GPON B+ BoB like the G7615AV5 (GN25L95), so it
+#   most likely cannot receive the 1490 nm GPON downstream of a ZWRT mini-OLT.
+#   The supported slave link is therefore Ethernet: a wired Mesh agent.
+# - pon.main.mode is NOT forced to gpon and fttr_slave is NOT set. zte-pond
+#   clamps the mode to what the optics report anyway (a single GN28L95 reports
+#   xgpon and 10gepon_asym, not gpon). Trying the fibre-slave path on real
+#   hardware is a manual test, see the README.
+
+# The run-once flag (edition_default) is kept in the pon config, as on G7615AV5
+[ -f /etc/config/pon ] || exit 0
+[ "$(uci -q get pon.main.edition_default)" = 1 ] && exit 0
+
+# The PON side stays as shipped (enabled=0): the fibre-slave path cannot work
+# with this optic, and an enabled PON with no fibre would only blink the LOS
+# LED and keep the bit-banged LED bus busy. Only the run-once flag is set.
+uci -q batch <<-'EOI'
+	set pon.main.edition_default='1'
+	commit pon
+EOI
+
+# Daisy chain: G7615AV5 slaves on this unit's own FTTR port (mini-OLT,
+# 1490 nm GPON downstream from the UX3326S) join the same network
+[ ! -f /etc/config/zte_fttr ] || uci -q batch <<-'EOI'
+	set zte_fttr.global.enabled='1'
+	commit zte_fttr
+EOI
+
+# Zero-touch wired Mesh onboarding, the main way this unit joins a master:
+# agent role, waits unconfigured for a controller on its Ethernet ports,
+# wireless backhaul and band steering off (same as the G7615AV5 Lite edition)
+[ ! -f /etc/config/zte_mesh ] || uci -q batch <<-'EOI'
+	set zte_mesh.global.enabled='1'
+	set zte_mesh.global.role='agent'
+	set zte_mesh.global.onboard_state='unconfigured'
+	set zte_mesh.global.backhaul_mode='wired'
+	set zte_mesh.global.smart_connect='0'
+	commit zte_mesh
+EOI
+
+# Tell several slaves apart in the DHCP lease list of the master. lan1 is the
+# 2.5G port on the ZX279201 companion (zte,companion-lan), present on G100P too.
+mac=$(tr -d : < /sys/class/net/lan1/address 2>/dev/null | tr "a-f" "A-F")
+if [ ${#mac} -eq 12 ]; then
+	uci -q set system.@system[0].hostname="ZWRT-Slave-${mac#????????}"
+	uci -q commit system
+fi
+
+exit 0

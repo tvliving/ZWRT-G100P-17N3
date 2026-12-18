@@ -1,0 +1,165 @@
+name: Build ZWRT G100P-17N3 (manual, optional)
+
+# Optional CI build. It runs only when started by hand (no schedule, no push trigger)
+# and only uploads workflow artifacts: it never publishes a release or commits to the
+# repo. Releases are made from the committed firmware/ with publish-release-from-repo.yml.
+# Firmware is normally built on our own build server (scripts/remote/run_build_g100p.sh);
+# disable this workflow in the Actions tab if it is not wanted.
+#
+# The steps call the same scripts as a local build (scripts/wsl_build_g100p_*.sh), so the
+# package lists live in one place.
+
+on:
+  workflow_dispatch:
+    inputs:
+      zwrt_ref:
+        description: 'vhu231/ZWRT-Mod branch to build (must contain the zte_g100s-17n3 profiles)'
+        required: true
+        default: 'next'
+        type: string
+      build_full:
+        description: 'Build the Full edition'
+        default: true
+        type: boolean
+      build_lite:
+        description: 'Build the Lite edition'
+        default: true
+        type: boolean
+      build_transit:
+        description: 'Build the RAM transit initramfs (zte_g100s-17n3-migrate)'
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-zwrt-g100p
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build zte_g100s-17n3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+
+    steps:
+      - name: Checkout ZWRT-G100P-17N3
+        uses: actions/checkout@v4
+        with:
+          path: toolkit
+
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/share/swift /usr/local/share/boost
+          sudo docker image prune --all --force || true
+          df -h
+
+      - name: Install ZWRT build dependencies
+        run: |
+          sudo apt-get update -y
+          PKGS=(
+            ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential
+            bzip2 ccache clang cmake cpio curl device-tree-compiler fastjar flex gawk gettext
+            git gnutls-dev gperf haveged help2man intltool libelf-dev libglib2.0-dev
+            libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev
+            libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz
+            ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply
+            python3-docutils python3-pyelftools qemu-utils re2c rsync scons squashfs-tools
+            subversion swig texinfo unzip vim wget xmlto xxd zlib1g-dev zstd file
+            gcc-multilib g++-multilib lib32gcc-s1 libc6-dev-i386
+          )
+          AVAIL=()
+          for p in "${PKGS[@]}"; do
+            if apt-cache show "$p" >/dev/null 2>&1; then
+              AVAIL+=("$p")
+            fi
+          done
+          sudo apt-get install -y "${AVAIL[@]}"
+
+      - name: Clone vhu231/ZWRT-Mod
+        env:
+          ZWRT_REF: ${{ inputs.zwrt_ref }}
+        run: |
+          git clone --depth 1 -b "$ZWRT_REF" https://github.com/vhu231/ZWRT-Mod.git zwrt
+          cd zwrt
+          cp feeds.conf.default feeds.conf.orig
+          echo "UPSTREAM_SHA=$(git rev-parse --short=10 HEAD)" >> "$GITHUB_ENV"
+          git log -1 --format='Cloned vhu231/ZWRT-Mod@%h: %s'
+
+      - name: Restore dl/ source downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: zwrt/dl
+          key: zwrt-dl-g100p-${{ hashFiles('zwrt/feeds.conf.default') }}
+          restore-keys: |
+            zwrt-dl-g100p-
+
+      - name: Restore ccache compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: zwrt/.ccache
+          key: zwrt-ccache-g100p-${{ env.UPSTREAM_SHA }}
+          restore-keys: |
+            zwrt-ccache-g100p-
+
+      - name: Configure ccache
+        run: |
+          mkdir -p zwrt/.ccache
+          CCACHE_DIR="$PWD/zwrt/.ccache" ccache -M 2G
+          CCACHE_DIR="$PWD/zwrt/.ccache" ccache -z
+
+      # toolkit/firmware/ holds the images committed to this repo. Remove them so the
+      # artifact carries only what this run built (and if-no-files-found can catch a
+      # run that built nothing).
+      - name: Remove committed images from the output directory
+        run: |
+          rm -f toolkit/firmware/zwrt-* toolkit/firmware/sha256sums
+          rm -f toolkit/firmware/lite/zwrt-* toolkit/firmware/lite/sha256sums
+
+      # Each step sources the local build script (which only defines functions when sourced)
+      # and runs its build and collect functions; images land in toolkit/firmware[/lite].
+      - name: Build transit initramfs (zte_g100s-17n3-migrate)
+        if: ${{ inputs.build_transit }}
+        run: |
+          cd zwrt
+          cp feeds.conf.orig feeds.conf.default
+          (export BUILD_DIR="$PWD"; . ../toolkit/scripts/wsl_build_g100p_transit.sh; build_transit; collect_transit)
+
+      - name: Build Full edition
+        if: ${{ inputs.build_full }}
+        run: |
+          cd zwrt
+          cp feeds.conf.orig feeds.conf.default
+          (export BUILD_DIR="$PWD"; . ../toolkit/scripts/wsl_build_g100p_full.sh; build_full; collect_full)
+
+      - name: Build Lite edition
+        if: ${{ inputs.build_lite }}
+        run: |
+          cd zwrt
+          cp feeds.conf.orig feeds.conf.default
+          (export BUILD_DIR="$PWD"; . ../toolkit/scripts/wsl_build_g100p_lite.sh; build_lite; collect_lite)
+          CCACHE_DIR="$PWD/.ccache" ccache -s || true
+
+      - name: Save dl/ source downloads
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: zwrt/dl
+          key: zwrt-dl-g100p-${{ hashFiles('zwrt/feeds.conf.default') }}-${{ github.run_id }}
+
+      - name: Save ccache compiler cache
+        if: ${{ always() }}
+        uses: actions/cache/save@v4
+        with:
+          path: zwrt/.ccache
+          key: zwrt-ccache-g100p-${{ env.UPSTREAM_SHA }}-${{ github.run_id }}
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwrt-g100p-${{ env.UPSTREAM_SHA }}
+          path: toolkit/firmware/
+          if-no-files-found: error
+          retention-days: 30

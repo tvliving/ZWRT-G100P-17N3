@@ -1,0 +1,12 @@
+# NEVER commit personal device backups (they contain SN/MAC/LOID/keys/caldata/flash dumps)!
+backup/
+backups/
+
+# Build logs & temporary staging
+*.log
+*.tmp
+flash_staging/
+
+# Python cache
+__pycache__/
+*.pyc
