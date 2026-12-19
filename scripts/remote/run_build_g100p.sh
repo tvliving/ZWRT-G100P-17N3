@@ -12,7 +12,9 @@
 #                with "git bundle create x.bundle <commit the tree has>..<branch>".
 #   BUNDLE_REF   ref inside the bundle to fetch (default refs/heads/next)
 #   BASE         full sha of the commit to build (required); must be in the bundle or tree
-#   EDITIONS     space-separated, from: full lite transit (default "full lite")
+#   EDITIONS     space-separated, from: full lite transit (default "full lite"). When one
+#                run builds both full and transit, scripts/make_zttl_kit.sh then packs the
+#                zttl kit (firmware/zttl/, firmware/zwrt-g100p-zttl.tar.gz).
 #   CLEAN_PKGS   package names whose build_dir and packages are removed first, so a new
 #                PKG_RELEASE builds cleanly (default: the FTTR/PON packages)
 #   JOBS         make jobs (default 40)
@@ -108,7 +110,23 @@ for e in $EDITIONS; do
 		echo "=== MANIFEST $e ==="
 		grep -E '^(zte-pon-tools|zte-meshd|luci-app-zte-mesh|luci-app-zte-fttr|luci-app-zte-pon|zte-fttrd|kmod-zte-zx279201|kmod-mt7996e|kmod-mt7990-firmware) ' "$M" || true
 	fi
+	if [ "$e" = transit ]; then
+		T="$REPO_DIR/firmware/$F-migrate-initramfs.itb"
+		echo "=== TRANSIT ITB: $(stat -c %s "$T") bytes (limit $((0xf00000))) ==="
+		python3 "$REPO_DIR/scripts/check_transit_itb.py" "$T"
+	fi
 done
+case " $EDITIONS " in
+*" full "*)
+	case " $EDITIONS " in
+	*" transit "*)
+		echo "=== ZTTL KIT ==="
+		bash "$REPO_DIR/scripts/make_zttl_kit.sh"
+		chown -R --reference="$REPO_DIR" "$REPO_DIR/firmware/zttl" "$REPO_DIR/firmware/zwrt-g100p-zttl.tar.gz"
+		;;
+	esac
+	;;
+esac
 echo "=== ALL-DONE g100p ($(date)) ==="
 ls -l "$REPO_DIR/firmware/" "$REPO_DIR/firmware/lite/" 2>/dev/null || true
 cat "$REPO_DIR/firmware/sha256sums" "$REPO_DIR/firmware/lite/sha256sums" 2>/dev/null || true

@@ -55,6 +55,12 @@ jobs:
           else
             echo "No transit initramfs in firmware/, skipping it."
           fi
+          # The zttl no-disassembly kit is optional too
+          if [ -f firmware/zwrt-g100p-zttl.tar.gz ]; then
+            cp -v firmware/zwrt-g100p-zttl.tar.gz "release_assets/zwrt-g100p-zttl-${TAG}.tar.gz"
+          else
+            echo "No zttl kit in firmware/, skipping it."
+          fi
           cd release_assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
 
       - name: Publish GitHub Release

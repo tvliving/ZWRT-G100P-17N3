@@ -12,3 +12,7 @@ files-lite/** text eol=lf
 *.nft text eol=lf
 *.manifest text eol=lf
 sha256sums text eol=lf
+
+# zttl kit: shell scripts run on BusyBox, Python on any OS; keep LF everywhere
+tools/** text eol=lf
+*.py text eol=lf

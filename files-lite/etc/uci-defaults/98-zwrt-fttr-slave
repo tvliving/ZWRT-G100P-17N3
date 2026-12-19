@@ -8,7 +8,7 @@
 #   1577 nm RX). It has no second GPON B+ BoB like the G7615AV5 (GN25L95), so it
 #   most likely cannot receive the 1490 nm GPON downstream of a ZWRT mini-OLT.
 #   The supported slave link is therefore Ethernet: a wired Mesh agent.
-# - pon.main.mode is NOT forced to gpon and fttr_slave is NOT set. zte-pond
+# - pon.main.mode is NOT forced to gpon. zte-pond
 #   clamps the mode to what the optics report anyway (a single GN28L95 reports
 #   xgpon and 10gepon_asym, not gpon). Trying the fibre-slave path on real
 #   hardware is a manual test, see the README.

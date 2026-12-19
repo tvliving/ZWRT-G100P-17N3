@@ -10,3 +10,9 @@ flash_staging/
 # Python cache
 __pycache__/
 *.pyc
+
+# zttl kit working directory (scripts/make_zttl_kit.sh). While flashing it also receives
+# PRIVATE device data: from-device/ (backups, env dumps), stage1/ and restore/. Only the
+# packed firmware/zwrt-g100p-zttl.tar.gz is published.
+firmware/zttl/
+from-device/

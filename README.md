@@ -2,7 +2,7 @@
 
 基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。
 
-> **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过；Lite 版、上行 XG-PON、原厂迁移和刷回等**仍未实机验证**，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
+> **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过。本仓库现在提供**免拆刷机套件 zttl**（原厂 → ZWRT，以及从完整备份刷回原厂），但套件和过渡镜像都**还没有在实机上跑过**；Lite 版、上行 XG-PON 也未实机验证，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
 
 > **只适用于 512 MiB 闪存的 G100P-17N3（以及同布局的 G100S-17N3）。** 256 MiB 闪存的 G100P-17N3、G100P-17N6 以及其他 ZX279133 光猫**不能**刷。判断方法见[第五节](#五安装)。
 
@@ -39,11 +39,14 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
 
 两版只在首次开机的默认设置上有区别：
 
-- **Full**（`files-full/etc/uci-defaults/98-zwrt-fttr-master`）：打开 FTTR 口的 mini-OLT（`zte_fttr.global.enabled=1`），只做一次，以后在 LuCI 里关掉会一直保持。
+- **Full**（`files-full/etc/uci-defaults/98-zwrt-fttr-master`）：
+  - 打开 FTTR 口的 mini-OLT（`zte_fttr.global.enabled=1`）；
+  - 默认作为 Mesh 主路由（`zte_mesh` `role=controller`、有线回程、不开双频合一）。`zte-meshd` 第一次启动时接管本机 Wi-Fi 作为全屋 Mesh Wi-Fi：密码不变，名称去掉末尾的 `-2G` / `-5G` 后作为 2.4G 名称，5G 名称为「<名称>_5G」；光纤或网线接入的 Lite 从节点会自动同步；
+  - 两项都只做一次：从没开过 Mesh 的旧版保留配置升级时也会打开这一次；以后在 LuCI 里关掉会一直保持，之后的升级不会再打开。
 - **Lite**（`files-lite/etc/uci-defaults/98-zwrt-fttr-slave`）：
   - `zte_mesh` 设为有线回程的 agent（`role=agent`、`onboard_state=unconfigured`、`backhaul_mode=wired`、`smart_connect=0`），网线接到 ZWRT 主路由后自动加入 Mesh；
   - 打开本机 FTTR 口的 mini-OLT，下面可以再挂 G7615AV5 从光猫；
-  - PON 口保持出厂设置（`pon.main.enabled=0`），既不打开 `fttr_slave`，也不改 PON 模式（原因见下一节）；
+  - PON 口保持出厂设置（`pon.main.enabled=0`），也不改 PON 模式（原因见下一节）；
   - 主机名设为 `ZWRT-Slave-<lan1 MAC 后 4 位>`，便于在主节点的 DHCP 列表里区分。
 
 两版共用的 `files/`：`95-zwrt-g100p-tuning`（ZRAM 用 `lzo-rle`、国内 NTP、LAN 的 NTP 重定向、VSFTPD 默认关闭）和 `br-lan` 组播发现报文（SSDP/WSD/mDNS）的 `raw_prerouting notrack` 规则，内容与 G7615AV5 相同。
@@ -103,7 +106,9 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
 | `firmware/zwrt-zte-zx279133-zte_g100s-17n3.manifest` | Full 版软件包清单 |
 | `firmware/lite/zwrt-zte-zx279133-zte_g100s-17n3-lite-squashfs-sysupgrade.bin` | Lite 版 |
 | `firmware/lite/zwrt-zte-zx279133-zte_g100s-17n3-lite.manifest` | Lite 版软件包清单 |
-| `firmware/zwrt-zte-zx279133-zte_g100s-17n3-migrate-initramfs.itb` | 内存过渡镜像（设备 `zte_g100s-17n3-migrate`），只从内存启动，**不能**在 LuCI 里刷写。**目前的版本没有提供**，需要时用 `wsl_build_g100p_transit.sh` 自行构建 |
+| `firmware/zwrt-zte-zx279133-zte_g100s-17n3-migrate-initramfs.itb` | 内存过渡镜像（设备 `zte_g100s-17n3-migrate`），只从内存启动，**不能**在 LuCI 里刷写。内含安装器 `zwrt-g100-install`、恢复脚本 `zwrt-g100-restore` 和 `zwrt-nandblk`，大小必须 ≤ `0xf00000` 字节 |
+| `firmware/zwrt-g100p-zttl.tar.gz`（Release 中为 `zwrt-g100p-zttl-<tag>.tar.gz`） | 免拆刷机套件 zttl：电脑端工具、原厂侧脚本、`zwrt-nandblk`、过渡镜像、Full 固件和 `SHA256SUMS`，用法见第五节第 2、4 种 |
+| `zwrt-nandblk`（在套件里） | 静态 aarch64 程序，原厂系统、过渡系统和 ZWRT 用同一个文件：按分区名和绝对地址白名单读写 NAND，逐块回读校验，从不写 U-Boot 本体、`parameter tags`、`wlan` 和 BBT |
 | `firmware/sha256sums`、`firmware/lite/sha256sums` | SHA-256 校验 |
 
 Releases 中的文件名为 `zwrt-g100p-full-squashfs-sysupgrade-<tag>.bin`、`zwrt-g100p-lite-squashfs-sysupgrade-<tag>.bin` 等，并附 `SHA256SUMS.txt`。
@@ -141,32 +146,143 @@ Releases 中的文件名为 `zwrt-g100p-full-squashfs-sysupgrade-<tag>.bin`、`z
 
 ### 2. 从原厂系统刷入
 
-本固件**不能**直接在原厂系统上刷写，要先把机器转到 464 MiB 布局（把原厂的 `kernel1`、`kernel2`、`framework`、`framework1`、`plugin_data` 合并为 16 MiB 内核分区 + 464 MiB UBI）。目前有两条路，都**强烈建议接 TTL 串口**（3.3 V USB-TTL，`115200 8N1`，只接 TX/RX/GND，不接 VCC）：中间有一段断电即无法开机、只能靠串口救的窗口。
+本固件**不能**直接在原厂系统上刷写，要先把机器转到 464 MiB 布局（把原厂的 `kernel1`、`kernel2`、`framework`、`framework1`、`plugin_data` 合并为 16 MiB 内核分区 + 464 MiB UBI）。下面的方式 A 是本仓库的免拆套件 **zttl**（Zero-TTL），方式 B 是 Heroicus v1.2.3 的手工流程。两种都有一段断电即无法开机、只能靠串口救的窗口，**强烈建议接 TTL 串口**（3.3 V USB-TTL，`115200 8N1`，只接 TX/RX/GND，不接 VCC）。
 
-**动手前必须做的事：**
+> **zttl 套件尚未实机验证。** 设计上每一步写入前都先做只读检查、检查不过就不动闪存，写入后逐块回读；但套件和本仓库的过渡镜像都还没在 G100P 上跑过，第一次使用请全程接串口。
 
-1. **完整备份原厂闪存**（`mtd1`–`mtd11` 以及 U-Boot 环境变量），记下 `/proc/mtd`、`/proc/cmdline` 和各分区的坏块数，把备份文件和 SHA-256 存到电脑上并另存一份。备份含有 SN、MAC、LOID 和密钥，**不要上传到任何地方**。备份按物理位置保存（坏块处是占位数据），恢复原厂时也必须按物理位置写回。
-2. **确认当前运行的是哪个槽。** `/proc/cmdline` 中 `root=/dev/mtdblock12` 表示正在运行 `kernel1`，空闲槽是 `kernel2`（`0x5c00000`）。过渡镜像只能写进**空闲槽**，绝不能写正在运行的槽。
-3. **U-Boot 环境变量只有一份**（`mtd1` 偏移 `0x300000`）。写环境变量时断电会让它的 CRC 失效，U-Boot 退回内置默认值，此时原厂系统可能已被覆盖，只能靠串口救。不要随意写环境变量。
-4. 拔掉光纤，网线直连电脑，电脑设静态 IP `192.168.1.100/24`。
+**动手前必须知道的事：**
 
-**方式 A：使用 Heroicus 的 v1.2.3 迁移流程**（按套件对应版本的[安装指南](https://github.com/Heroicus/ZWRT-G100S-17N3/blob/v1.2.3/docs/INSTALL_GUIDE_ZH.md)中「场景 A：原厂中兴系统免拆机直刷」操作）。已知要注意的地方：
+1. **完整备份原厂闪存。** 方式 A 的 `backup` 会自动做（按物理位置，坏块处补 0xFF）。备份含有 SN、MAC、LOID、网页密码和 `parameter tags` / `wlan` 校准数据，**不要上传到任何地方**，另存一份。刷回原厂只能靠它。
+2. **过渡镜像只写进空闲槽。** `/proc/cmdline` 中 `root=/dev/mtdblock12` 表示正在运行 `kernel1`，空闲槽是 `kernel2`（`0x5c00000`）；`mtdblock13` 则相反。套件自动判断，并用 `others` 分区里的 `BootImageNum` 交叉核对，对不上就停止。
+3. **U-Boot 环境变量只有一份**（闪存 `0x300000`）。写它的那几毫秒内断电，CRC 会失效，U-Boot 退回内置默认值，可能要串口。
+4. **拔掉光纤**，防止 OLT 的 OMCI / TR-069 升级在写入期间改动槽位。网线接 LAN 口，电脑设静态 IP `192.168.1.100/24`。不要结束原厂的 `cspd` 进程（它有软件看门狗）。
+5. **原厂 Telnet 要先打开**，方法不在本套件范围内（可参考 Heroicus 的 G100S-17N3-Telnet-Persistence 或 zteOnu 的工厂模式，在 G100P 上均未验证）。
 
-- 套件中的 `g100s-migrate-464m.sh` 是给“已经是 48 MiB 双系统 OpenWrt”的机器用的，**不适用于从原厂开始**；从原厂开始要按指南里的手工步骤做。
-- 指南的示例命令把过渡镜像写到 `mtd9`（`kernel1`），并用 `g100s_mk_env.py` 生成读取 `0x1c00000` 的一次性环境变量 `env_stage1.bin`。在运行 `kernel1` 的机器上，`mtd9` 就是**正在运行的槽**，要按指南的提示把写入目标改成 `mtd10`、读取地址改成 `0x5c00000`（`kernel2`），不要照抄。生成 `env_stage1.bin` 后先用 `g100s_mk_env.py show` 核对读取地址。
-- v1.2.3 过渡镜像里的 `/usr/sbin/zwrt-env-init-cfg` 等脚本没有执行权限，迁移在 `ubiformat` **之后**执行它时会报 `Permission denied`。此时原厂系统已被格式化，不要断电，改用 `sh /usr/sbin/zwrt-env-init-cfg` 继续。
-- 先核对拿到的每个工具和镜像的 SHA-256，缺文件或校验不符就停止。
-- 如果空闲槽里有坏块，只擦除一部分再用 `nandwrite -p` 写入，数据会顺移到没擦除的块上；要擦满整个写入窗口，或者另找一段没有坏块的区域。
-- 迁移的最后一步 `sysupgrade -n` 可以直接用本仓库的 Full `.bin`（依据是对其过渡镜像检查脚本的阅读，未实机验证），也可以先刷 Heroicus 固件，再按第 1 种方式刷本固件。
+#### 方式 A：本仓库的免拆套件 zttl
 
-**方式 B：本仓库的过渡镜像**（`zwrt-zte-zx279133-zte_g100s-17n3-migrate-initramfs.itb`，目前的版本**没有提供**，也从未构建、启动过，需要自行构建）。按设计，它的设备树不让内核自动挂载 UBI，启动脚本在内存系统中也不格式化闪存，所以从内存启动时不应改动闪存；这一点**还没有在实机上确认**。按 Heroicus 指南的串口救砖方法，可以这样加载（本机 U-Boot 是否支持 `tftpboot` 和带独立 initrd 的 FIT 也**未确认**）：
+把 Release 中的 `zwrt-g100p-zttl-<tag>.tar.gz` 解压（压缩包顶层就是 `zttl/` 目录），在解压的位置执行下面的命令。电脑端需要 Python 3.8 或更新版本（只用标准库）。
+
+**第 0 步，电脑上启动文件服务**（同时接收机器上传的文件，存到 `from-device/<id>/`；启动前会校验全部文件的 SHA-256，不符就不启动）：
+
+```sh
+# Git Bash / WSL / macOS
+cd zttl && sh zttl.sh serve
+```
+```powershell
+# PowerShell
+cd zttl; python .\zwrt_g100_kit.py serve --bind 192.168.1.100 --port 8000
+```
+
+Windows 防火墙弹窗时允许 Python 访问专用网络。下面的命令里 `192.168.1.100:8000` 就是这台电脑。
+
+**A1：检查（只读，原厂 Telnet 里运行）**
+
+```sh
+cd /tmp && wget -O zwrt-g100-stock.sh http://192.168.1.100:8000/zwrt-g100-stock.sh && sh zwrt-g100-stock.sh check 192.168.1.100:8000
+```
+
+下载并校验 `zwrt-nandblk`，逐项核对 `/proc/mtd` 和 sysfs 偏移（只认 512 MiB 原厂布局）、选出空闲槽、确认 `u-boot` 分区无坏块、环境变量 CRC 正确且 `bootcmd=zxboot`、空闲槽前 16 MiB 至少有 15 MiB 好块、`/tmp` 空间足够，然后把 `proof.txt`（布局、坏块、所选槽、环境变量**名字**和 SHA-256，不含 MAC/SN）和当前环境变量 `env_cur.bin` 上传到电脑，逐个核对电脑算出的 SHA-256。最后显示设备 id（形如 `g100-20261219-153000`）。
+
+**A2：完整备份（强烈建议）**
+
+```sh
+sh zwrt-g100-stock.sh backup 192.168.1.100:8000
+```
+
+`mtd1`–`mtd11` 按物理位置读出（坏块处补 0xFF，不可纠正的 ECC 错误记入 `ecc.txt`），每 16 MiB 一片：写到 `/tmp`、算 SHA-256、上传、核对、删除，再读下一片（原厂 `/tmp` 只有 60 MiB）。另外上传 `env_stock.bin`、`badblocks.txt`、`ecc.txt`。传完后在电脑上合并并生成 `SHA256SUMS.backup`：
+
+```sh
+sh zttl.sh backup-check from-device/<id>
+```
+
+文件名与常见备份一致（`mtd1_u-boot.bin`、`mtd3_parameter_tags.bin`……`mtd11_plugin_data.bin`、`env_stock.bin`）。已有同样格式的完整物理备份时可以跳过，install 时设 `ZTTL_HAVE_PHYSICAL_BACKUP=yes`。
+
+`ecc.txt` 也计入 `SHA256SUMS.backup`，受影响的分区以 `# ecc_error` 注释行列出。**备份时出现过不可纠正的 ECC 错误**，读到的数据原样保存，写回后会带上新的 ECC、读起来“正常”，损坏就看不出来了。因此这种情况下 `install` 默认拒绝（确认能接受才设 `ZTTL_ACCEPT_ECC=yes`），`restore-prep` 在要写回的区域（`0x1c00000`–`0x1fc00000`）里有这种块时也拒绝（要加 `--accept-ecc`）。
+
+**A3：在电脑上生成一次性环境变量**
+
+```sh
+sh zttl.sh stage1 from-device/<id>
+```
+```powershell
+python .\zwrt_g100_kit.py stage1 .\from-device\<id>
+```
+
+用机器上传的 `env_cur.bin` 加 5 个变量生成 `stage1/env_stage1-<id>.bin`，与 Heroicus 套件的做法逐字相同，只有槽地址按机器而定：
 
 ```text
+zwrt_disarm=setenv bootcmd zxboot
+zwrt_save=saveenv
+zwrt_load_k=nand read 0x88000000 <0x5c00000 或 0x1c00000> 0xf00000
+zwrt_boot=bootm 0x88000000#config-1
+bootcmd=run zwrt_disarm zwrt_save zwrt_load_k zwrt_boot; zxboot
+```
+
+生成后自检：只有这 5 个键与原环境变量不同。
+
+**A4：写入（原厂 Telnet）**
+
+```sh
+sh zwrt-g100-stock.sh install 192.168.1.100:8000
+```
+
+1. 重新做一遍 A1 的全部检查，要求本次已做过 backup（或设了 `ZTTL_HAVE_PHYSICAL_BACKUP=yes`），且备份没有 ECC 错误（或设了 `ZTTL_ACCEPT_ECC=yes`）；
+2. 下载过渡镜像和一次性环境变量并校验；`zwrt-nandblk fit-check` 确认镜像 ≤ `0xf00000`、有 `initrd-1` 和 `config-1`、设备树是 `zte,g100s-17n3` 且没有 `linux,ubi`；
+3. 再读一次闪存上的环境变量，SHA-256 必须等于电脑生成时用的那份（同一台机、期间没变过）；
+4. 输入 `YES` 后：把过渡镜像写进空闲槽（逐块擦、写、回读，坏块按 U-Boot `nand read` 的规则跳过），再用 `nanddump` 独立复核；然后写环境变量（整块读出、只换前 128 KiB、擦写后整块回读），再用 `nanddump` 独立复核。到第 4 步之前任何失败都不会改动闪存。
+5. 出现 `ZTTL_STAGE1_OK` 后输入 `REBOOT` 重启。
+
+断电后果：写槽时断电，原厂完好；写环境变量的几毫秒内断电，可能要串口；环境变量写完后，下一次开机进**一次**过渡系统（一次性环境变量在 U-Boot 里自动解除），之后再开机回原厂。
+
+**B：过渡系统 → ZWRT（SSH）**
+
+过渡系统在 `192.168.1.1`，SSH 用 `root`、无密码。**网线要接千兆口**（`lan2`–`lan5`）：过渡系统不带 ZX279201 驱动，2.5G 口（`lan1`）不能用。
+
+```sh
+ssh root@192.168.1.1
+zwrt-g100-install -s 192.168.1.100:8000
+```
+
+文件已用 `scp -O` 放进 `/tmp`（连同 `SHA256SUMS`）时用 `zwrt-g100-install --dir /tmp`；只做检查用 `--check`。安装器依次：
+
+1. 只读检查：RAM 根、没有挂接 UBI、分区按名字核对（`u-boot-env` `0x80000@0x300000`、`kernel` `0x1000000@0x1c00000`、`ubi` `0x1d000000@0x2c00000`，`parameter tags` 和 `wlan` 只读）、环境变量 CRC 和状态、槽里的过渡镜像与套件一致、`sysupgrade -T` 通过、内核分区好块够用；输入 `YES`；
+2. 写 `bootcmd=run zwrt_load_k zwrt_boot`，删掉 `zwrt_disarm`、`zwrt_save` 等遗留变量——从此每次开机都进过渡系统。`fw_setenv` 只改 `/tmp/zttl` 里的副本（并核对除这几个变量外其余变量名和值都没变），再由 `zwrt-nandblk env-write` 写进闪存：要求闪存上仍是刚读出的那份、整块回读、失败重试一次、两次都失败就把原来的块写回；
+3. 槽不在 `0x1c00000` 时，把过渡镜像复制进内核分区并回读，再把 `zwrt_load_k` 改成读 `0x1c00000`；
+4. `ubiformat` ubi 分区（原厂从这里起被清除），确认挂接后卷数为 0；
+5. `sysupgrade -n` 刷 Full 固件：先写 UBI、最后写内核分区，完成后自动重启，2–3 分钟后 ZWRT 在 `192.168.1.1`。
+
+第 2–4 步和第 5 步的 UBI 部分断电，重启后仍进过渡系统，重跑同一条命令即可。**两处例外不能续做：**
+
+- 第 2 步和第 3 步**写环境变量**的那几毫秒（唯一一份环境变量所在的擦除块被擦掉再写）：断电后 CRC 失效，U-Boot 改用内置默认值，不会进过渡系统。第 2 步时原厂系统还完整，可能直接回到原厂（之后从 A 阶段重来），最坏要串口；第 3 步（过渡镜像原来在 `0x5c00000` 槽时才有）原厂 `kernel1` 已被覆盖，只能靠串口。
+- 第 5 步擦写内核分区的几秒钟。
+
+写环境变量失败时安装器会说明闪存上的状态：仍是原来那份就可以直接重跑；否则**不要重启、不要断电**，保持这个 SSH 会话，按提示的命令把新环境变量再写一次（读那一块时若报 ECC 错误，就只能准备串口求助）。`ubiformat` 之前想放弃，可以用 `zwrt-g100-install --abort` 把 `bootcmd` 改回 `zxboot`（只在原厂另一个槽和原厂数据都还在时允许）。
+
+最终环境变量：`bootcmd=run zwrt_load_k zwrt_boot`、`zwrt_load_k=nand read 0x88000000 0x1c00000 0xf00000`、`zwrt_boot=bootm 0x88000000#config-1`，其余原厂变量保留（内核强制使用自己的命令行，原厂 `bootargs` 不起作用）。
+
+#### 方式 B：Heroicus v1.2.3 的手工流程（参考）
+
+按套件对应版本的[安装指南](https://github.com/Heroicus/ZWRT-G100S-17N3/blob/v1.2.3/docs/INSTALL_GUIDE_ZH.md)中「场景 A：原厂中兴系统免拆机直刷」操作。已知要注意的地方：
+
+- 套件中的 `g100s-migrate-464m.sh` 的 `--stage1` 是给“已经是 48 MiB 双系统 OpenWrt”的机器用的，**不适用于从原厂开始**；从原厂开始要按指南里的手工步骤做，到过渡系统里才用 `--stage2`。
+- 指南的示例命令把过渡镜像写到 `mtd9`（`kernel1`），并生成读取 `0x1c00000` 的一次性环境变量。在运行 `kernel1` 的机器上，`mtd9` 就是**正在运行的槽**，要改成 `mtd10`、读取地址改成 `0x5c00000`（`kernel2`），不要照抄。生成 `env_stage1.bin` 后先用 `g100s_mk_env.py show` 核对读取地址。
+- 指南的备份命令用 `--bb skipbad`，这种备份遇到坏块会顺移，**不能**用来按物理位置刷回原厂（第 4 种要求物理位置备份）。
+- v1.2.3 过渡镜像里的 `/usr/sbin/zwrt-env-init-cfg` 等脚本没有执行权限，迁移在 `ubiformat` **之后**执行它时会报 `Permission denied`。此时原厂系统已被格式化，不要断电，改用 `sh /usr/sbin/zwrt-env-init-cfg` 继续。
+- 如果空闲槽里有坏块，只擦除一部分再用 `nandwrite -p` 写入，数据会顺移到没擦除的块上；要擦满整个写入窗口。
+- 最后一步 `sysupgrade -n` 可以直接用本仓库的 Full `.bin`，也可以先刷 Heroicus 固件，再按第 1 种方式刷本固件。
+
+#### 串口救砖（未验证）
+
+接好串口，开机时在 U-Boot 提示符下（电脑 `192.168.1.100` 上开 TFTP 服务，放好过渡镜像）：
+
+```text
+setenv ipaddr 192.168.1.1
+setenv serverip 192.168.1.100
 tftpboot 0x88000000 zwrt-zte-zx279133-zte_g100s-17n3-migrate-initramfs.itb
 bootm 0x88000000#config-1
 ```
 
-目前它只用于从内存启动检查硬件和串口救砖。**用它完成迁移的自动化工具还没有提供**；在工具发布并经实机验证之前，请走方式 A。
+本机 U-Boot 是否支持 `tftpboot` **未确认**；过渡镜像已在内核分区或空闲槽里时，也可以用 `nand read 0x88000000 <0x1c00000 或 0x5c00000> 0xf00000` 代替 `tftpboot`。进入过渡系统后按需运行 `zwrt-g100-install` 或 `zwrt-g100-restore`。注意：从 TFTP 启动时槽里不一定是同一个过渡镜像，`zwrt-g100-install` 会因此拒绝，要先让槽里是套件里的那份。恢复原厂时在第 0 片的窗口里断了电：内核区已经不是过渡镜像，`zwrt-g100-restore` 的首次检查会拒绝；经串口进入过渡系统后先执行 `mkdir -p /tmp/zttl && echo <restore/restore.manifest 的 SHA-256> > /tmp/zttl/restore.started`（SHA-256 在电脑上算），再运行 `zwrt-g100-restore`，它按续做处理。
 
 ### 3. 刷回 Heroicus 固件
 
@@ -178,9 +294,46 @@ sysupgrade -n /tmp/<Heroicus 的 G100S/P-17N3 512M sysupgrade.bin>
 
 本固件在设备上记录的 `compat_version` 必须是 `2.0`，否则会提示版本不兼容。未实机验证。
 
-### 4. 刷回原厂系统
+### 4. 刷回原厂系统（未实机验证）
 
-需要从内存系统把备份的 `kernel1`、`kernel2`、`framework`、`framework1`、`plugin_data`（从 `0x1c00000` 到 `0x1fc00000`，共 480 MiB）**按物理位置**写回：每个擦除块写回原位置，遇到坏块跳过但不顺移，然后把原厂环境变量写回。**做这件事的工具还没有提供。** 在此之前请保存好原厂备份，不要用跳坏块顺移的方式（如 `nandwrite -p`）整段写回。
+需要一份**按物理位置**的完整原厂备份（第 2 种方式 A 的 `backup` 做的就是；文件大小等于分区大小、坏块处是 0xFF 的备份也可以）。恢复时把闪存 `0x1c00000`–`0x1fc00000`（原厂 `kernel1`、`kernel2`、`framework`、`framework1`、`plugin_data`，共 480 MiB）每个擦除块写回原位置，遇到坏块跳过但**不顺移**，最后写回原厂环境变量。U-Boot 本体、`others`、`parameter tags`、`wlan`、`usercfg`、`dbus` 和 BBT 都不写（464 MiB 布局下它们本来就没动过）。**整个流程还没有在实机上跑过**，请全程接串口。
+
+**C0：电脑上准备**（需要约 480 MiB 磁盘空间）
+
+```sh
+sh zttl.sh restore-prep <备份目录>
+```
+```powershell
+python .\zwrt_g100_kit.py restore-prep --backup <备份目录>
+```
+
+检查 `mtd9_kernel1.bin`、`mtd10_kernel2.bin`（各 64 MiB）、`mtd6_framework.bin`、`mtd7_framework1.bin`（各 32 MiB）、`mtd11_plugin_data.bin`（288 MiB）、`mtd3_parameter_tags.bin`、`mtd1_u-boot.bin`、`env_stock.bin` 齐全且大小精确，有 `SHA256SUMS.backup` 就先核对；`env_stock.bin` 的 CRC 正确、`bootcmd=zxboot`、与 `mtd1_u-boot.bin` 的 `0x300000` 处一致；两个内核槽开头是中兴镜像头；`plugin_data` 的非空块都以 `UBI#` 开头。然后切出 30 个 16 MiB 的 `restore/blk-NN.bin`，生成 `restore/restore.manifest`（每片的地址、SHA-256 和“全 0xFF 块”位图，以及 `parameter tags`、U-Boot 本体和 `ethaddr` 的**哈希**，用来确认是同一台机），只打印统计数字，其中“0xFF holes”应正好是这台机的坏块位置。想先看统计不写文件，加 `--dry-run`。备份目录里有 `ecc.txt` 时会读它（列入 `SHA256SUMS.backup` 却缺失、或内容格式不对都会停止）：要写回的区域里有读出时 ECC 不可纠正的块就拒绝，除非加 `--accept-ecc`；没有 `ecc.txt` 的第三方备份只提示 ECC 状态未知。
+
+**C1：在 ZWRT（或 Heroicus 464 MiB）上把过渡镜像写进内核分区**
+
+```sh
+cd /tmp && wget -O zwrt-g100-to-transit.sh http://192.168.1.100:8000/zwrt-g100-to-transit.sh && sh zwrt-g100-to-transit.sh 192.168.1.100:8000
+```
+
+检查布局（不支持带 `rescue` 分区的 Heroicus 救援布局）、环境变量是 `run zwrt_load_k zwrt_boot` 且读 `0x1c00000`、没有 `zwrt_perm`；校验 `zwrt-nandblk` 和过渡镜像，输入 `YES` 后写进内核分区并双重回读，再输入 `REBOOT` 重启。Heroicus 固件的地址是 `192.168.100.1`，电脑要先在那个网段；重启后过渡系统在 `192.168.1.1`。写内核分区时断电，或过渡镜像起不来，都要串口。
+
+**C2：在过渡系统里写回**
+
+```sh
+zwrt-g100-restore -s 192.168.1.100:8000
+```
+
+写之前检查：RAM 根、布局、没有挂接 UBI；环境变量必须是 `run zwrt_load_k zwrt_boot` 且从内核分区（`0x1c00000`）读取，内核分区里确实是过渡镜像（这样写 ubi 区时断电还能回到过渡系统）；下载清单和 `env_stock.bin` 并校验；确认是同一台机（`parameter tags`、U-Boot 本体和 `ethaddr` 都只比哈希、不显示）；内核和 ubi 分区**现在的每个坏块**在备份里都必须是全 0xFF 块，否则一块都不写就停止（这也会拦下跳坏块顺移的备份）。输入 `RESTORE` 后：
+
+1. 先写第 1–29 片（ubi 区）：每片先比对，已一致就跳过（可以续做）；否则下载、校验、按物理位置写入、整片回读比对；
+2. 第 1–29 片全部再复核一遍（这时内核区还没动；464 MiB 读一遍，估计要几分钟，未实测）；
+3. 下载并校验第 0 片，在 `/tmp/zttl/restore.started` 记下清单的 SHA-256，然后写第 0 片（内核区）并回读两次；
+4. 紧接着写回原厂环境变量（`zwrt-nandblk env-write`：要求闪存上的当前环境变量就是刚读出的那份、回读、失败重试、仍失败就写回原来那块），回读核对 `bootcmd=zxboot`；
+5. 输入 `REBOOT` 重启进原厂。
+
+断电后果：第 1、2 步断电，重启仍进过渡系统，重跑即可；从擦第 0 片开始到原厂环境变量写完（一次 16 MiB 写入加回读、再读一次 16 MiB、写环境变量；实际耗时还没在这颗 SPI-NAND 上测过），断电只能靠串口。
+
+这段时间里出错，脚本会提示**不要重启、不要断电**：排除原因（网络、电脑上的文件服务）后在同一个 SSH 会话里再运行 `zwrt-g100-restore -s 192.168.1.100:8000`。有 `restore.started` 标记（只在本次开机的内存里）时，它不再要求内核分区是过渡镜像，而是要求清单与标记一致，然后跳过已一致的片、全部复核、写第 0 片和环境变量。出现 `RESTORE_OK` 后没有重启、又运行了一次，它只做检查。`others` 分区（启动槽标志 `BootImageNum`）从迁移起就没被改过，所以不写。已知未验证的地方：原厂 JFFS2 的空块没有恢复 OOB 里的 cleanmarker，原厂首次挂载时会重新擦除这些块，启动可能稍慢。
 
 ---
 
@@ -188,6 +341,7 @@ sysupgrade -n /tmp/<Heroicus 的 G100S/P-17N3 512M sysupgrade.bin>
 
 - **本固件 → 本固件（同一版本，Full → Full 或 Lite → Lite）**：LuCI「系统 → 备份与升级」或 `sysupgrade`，可以保留配置。
 - **Full ↔ Lite 互换**：不要保留配置，`sysupgrade -n <固件>`。
+- ⚠️ **`v2026.12.19-047f5394c7` 及更早的 Lite 版升级到新版时必须不保留配置**（LuCI 取消勾选「保留配置」，或 `sysupgrade -n`），即升级并恢复出厂设置。新版去掉了轮询式的 `zte-fttr-slave` 守护进程和 `fttr_slave` / `fttr_hw_bridge` / `fttr_auto_mesh` 选项，从节点只走 `zte-pond` 热插拔 + `zte-meshd` 的事件驱动入网，不迁移旧版 Lite 的配置。
 - **本固件 ↔ Heroicus 固件**：一律不保留配置，见第五节。
 - 过渡镜像 `.itb` 只用于内存启动，**不要**在 LuCI 里上传或用 `sysupgrade` 刷写：通用的 NAND 升级流程会把裸 FIT 写进 UBI 并删除根文件系统。本固件在 G100 上会拒绝这种文件，但其他固件不一定拒绝。
 - G7615AV5 等其他机型的固件设备名不同，会被 `sysupgrade` 拒绝，不要用 `-F` 强刷。
@@ -200,24 +354,35 @@ sysupgrade -n /tmp/<Heroicus 的 G100S/P-17N3 512M sysupgrade.bin>
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 固件构建（Full / Lite） | 已构建；过渡镜像未构建 |
+| 固件构建（Full / Lite / 过渡镜像） | 已构建；过渡镜像 12,711,772 字节（上限 `0xf00000` = 15,728,640），`scripts/check_transit_itb.py` 检查通过 |
 | 从 Heroicus v1.2.3（464 MiB）刷入（`sysupgrade -n`） | **已验证**；`-F -n`（FerroOS 3.x）未验证 |
 | 本固件 → 本固件保留配置升级（Full） | **已验证** |
-| 从原厂经 Heroicus v1.2.3 套件迁移 | 未验证（本仓库未测；套件本身的问题见第五节） |
-| 过渡镜像串口启动 | 未验证 |
-| 刷回 Heroicus / 刷回原厂 | 未验证 / 工具未提供 |
+| 从原厂经 Heroicus v1.2.3 套件迁移 | 测试机当初就是这样从原厂迁移的（写 `kernel2` 槽；套件本身的问题见第五节）；本仓库未复测 |
+| zttl 免拆套件：原厂侧 check / backup / install（A1–A4） | 未验证 |
+| zttl：过渡系统 → ZWRT（`zwrt-g100-install`） | 未验证 |
+| zttl：刷回原厂（`zwrt-g100-to-transit.sh` + `zwrt-g100-restore`） | 未验证 |
+| zttl 离线检查 | `zwrt-nandblk` 的假 MTD 测试（`package/zte/zte-g100-migrate/test/run.sh`）59 项全部通过 |
+| 过渡镜像串口 / `nand read` 启动 | 未验证 |
+| 刷回 Heroicus | 未验证 |
 | 网口 | `lan4`、`lan5` 收发正常；`lan2`、`lan3` 未接线未测；2.5G 口（`lan1`）和机壳标签对应未核对 |
 | LED、按键（vid=10） | LED 名称与 Heroicus 一致；按键未验证 |
 | MT7993 Wi-Fi 7（2.4G / 5G） | **已验证**：校准数据加载，两个频段的 AP 正常启动 |
 | 上行 XG-PON（GN28L95）注册运营商 OLT | 未验证 |
 | FTTR mini-OLT（UX3326S 校准加载、开光） | **已验证**：校准写入后回读 0 字节不同 |
-| FTTR 主光猫下挂 G7615AV5 从光猫（ZWRT 从光猫模式） | **已验证**：`zte-fttrd` 启动后约 3 秒测距上线（O5）、OMCI 下发，从光猫 MAC 经 `fttr0` 学习，ping 0% 丢包；开机后约 40 秒内 BIP 误码反复出现，`zte-fttrd` 两次重新开光（relock），之后稳定（9 分钟以上 BIP 无新增、relock 0） |
+| FTTR 主光猫下挂 G7615AV5 从光猫（ZWRT 从光猫模式） | **已验证**（`v2026.12.19-ea4b77b506`）：从光猫恢复出厂后零接触上线并加入 Mesh；关闭 Mesh、手机连从光猫 5G 与有线接主光猫的电脑双向 `iperf3`：本版固件 10 分钟平均 423 / 450 Mbit/s，上一个中间构建 35 分钟 411 / 431 Mbit/s，BIP 无新增、relock 0、漂移 0、不掉线；主光猫重启 3 次，OLT 初始化后 4–9 秒从光猫首次回到 O5；关光约 20 秒模拟断纤，开光后 5 秒内恢复；偶发问题见下方「已知问题」 |
 | LOID 认证 | `legacy`（默认）已验证；`loid` / `loid_pw` 未验证 |
 | 激光关断保护（`kill -9`、进程卡死） | **已验证**，见第三节 |
 | Lite 版 | **未实机验证**（未在 G100P 上启动过） |
+| Full 默认开启 Mesh 主路由 | **已验证**：接管主光猫 Wi-Fi（密码不变，名称去掉 `-2G` / `-5G` 作为 2.4G 名称，5G 为「<名称>_5G」），LuCI 修改 SSID 后从光猫 6–7 秒同步 |
 | Lite 有线自动加入 Mesh | 未验证 |
 | G100P 做光纤从光猫 | 预计不可行，未实测 |
 | USB 存储 | 未验证 |
+
+**已知问题**
+- 偶发：主光猫重启或 `zte-fttrd` 重启后，主光猫收到的从光猫上行 PLOAM 解不出（日志 `garbled PLOAMu`），从光猫要 50 秒到 8 分钟才重新上线；默认配置下约 20 次中出现 2 次（8 分钟那次从光猫仍是上一个中间构建）。另有一次在更早的测试构建上，从光猫恢复出厂后首次开机停在 O3，重启从光猫后恢复；本版的零接触测试未复现。原因仍在排查。
+- 开机或从光猫恢复出厂后首次上线的十几秒内，常因 BIP 误码重启激光 1–2 次，之后稳定。
+- 关闭对称 GPON 发现（`zte_fttr.global.gpon_sym=0`）时，`urx_profile` 的自动值会回到 `legacy`，在本机上从光猫上线慢（实测 66 秒）且有 BIP 误码；请同时把 `urx_profile` 设为 `stock`。
+- `zte-fttrd` 一小时内崩溃超过 5 次时 procd 不再拉起它，激光保持关闭（安全状态），需要 `/etc/init.d/zte-fttrd restart` 或重启主光猫恢复。
 
 ---
 
@@ -233,7 +398,9 @@ wsl -u root -- bash scripts/wsl_build_g100p_transit.sh   # 过渡镜像 -> firmw
 
 - 默认从 `vhu231/ZWRT-Mod` 的 `next` 分支构建（G100 支持已合入，`047f5394c7` 起）。也可以用 `ZWRT_BRANCH=<分支>` 或 `ZWRT_SRC=<本地源码树>` 指定源码；源码里没有 `zte_g100s-17n3` 设备时脚本会报错退出，不会构建成别的机型。
 - 其他选项（`BUILD_DIR`、`JOBS`、`SKIP_DEPS` 等）见 `scripts/wsl_build_common.sh` 开头的说明。
-- `scripts/remote/run_build_g100p.sh` 是维护者在自己的构建服务器上使用的脚本。
+- `scripts/remote/run_build_g100p.sh` 是维护者在自己的构建服务器上使用的脚本；同一次构建了 `full` 和 `transit` 时，它会接着运行 `scripts/make_zttl_kit.sh`。
+- **过渡镜像的硬性要求**（`wsl_build_g100p_transit.sh` 不满足就失败）：独立的 xz initrd（`CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE`、`CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ`）、选中 `zte-g100-migrate`、`uboot-envtools`、`ubi-utils`、`nand-utils`，不含 LuCI、WireGuard、`zx-sec-ctl` 等；`.itb` 不超过 `0xf00000` 字节（超过就删掉产物并报错）；`scripts/check_transit_itb.py` 检查 FIT 结构、设备树、initrd 里工具齐全且权限 0755、`zwrt-nandblk` 是静态 aarch64 程序。
+- **组装套件**：`bash scripts/make_zttl_kit.sh`（需要 `firmware/` 里已有过渡镜像和 Full `.bin`）。它把 `tools/zttl/` 的脚本、从过渡镜像 initrd 里取出的 `zwrt-nandblk`（保证与过渡系统里的是同一个文件）、过渡镜像和 Full 固件放进 `firmware/zttl/`，生成 `SHA256SUMS`，再按清单打包成 `firmware/zwrt-g100p-zttl.tar.gz`。`firmware/zttl/` 不进 git：刷机时它还会收到机器上传的私密文件（`from-device/`、`stage1/`、`restore/`）。
 - `.github/workflows/build-zwrt-g100p.yml` 只能手动触发，只上传构建产物；发布用 `publish-release-from-repo.yml`，从仓库里已提交的 `firmware/` 发布，说明文字取自 `.github/release-notes/<tag>.md`。
 
 ---
@@ -247,4 +414,5 @@ wsl -u root -- bash scripts/wsl_build_g100p_transit.sh   # 过渡镜像 -> firmw
 **许可证：**
 
 - 本仓库原创的构建脚本、首次开机设置和文档采用 [MIT License](LICENSE)。
+- 例外：`tools/zttl/` 下的 `zwrt_g100_kit.py`、`zwrt-g100-stock.sh`、`zwrt-g100-to-transit.sh`、`zttl.sh` 移植或参考了 Heroicus/ZWRT-G100S-17N3 的迁移工具（`g100s_mk_env.py`、`mtd_*_strict.c`、安装指南），采用 **GPL-2.0-only**，文件头有 SPDX 标识和出处说明。套件里的 `zwrt-nandblk` 和过渡镜像里的 `zte-g100-migrate` 包源码在 ZWRT-Mod 的 `package/zte/zte-g100-migrate/`，同为 GPL-2.0-only。
 - 发布的固件镜像及其中的组件遵循各自上游的许可证：OpenWrt / ImmortalWrt / fxfall/ZWRT / ZWRT-Mod 的内核与平台代码为 **GPL-2.0-only**，其余软件包遵循各自的许可证。

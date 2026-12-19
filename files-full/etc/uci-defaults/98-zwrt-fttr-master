@@ -3,13 +3,33 @@
 # slaves register without any setup. Done once; turning it off later in LuCI
 # survives sysupgrade.
 
-[ -f /etc/config/zte_fttr ] || exit 0
-[ "$(uci -q get zte_fttr.global.edition_default)" = 1 ] && exit 0
+if [ -f /etc/config/zte_fttr ] && [ "$(uci -q get zte_fttr.global.edition_default)" != 1 ]; then
+	uci -q batch <<-'EOI'
+		set zte_fttr.global.enabled='1'
+		set zte_fttr.global.edition_default='1'
+		commit zte_fttr
+	EOI
+fi
 
-uci -q batch <<-'EOI'
-	set zte_fttr.global.enabled='1'
-	set zte_fttr.global.edition_default='1'
-	commit zte_fttr
-EOI
+# Full edition = Mesh main router (controller) by default, so Lite slaves on the
+# fibre or on any LAN port of this network join on their own (native onboarding
+# runs in zte-meshd and needs a controller). Wired/FTTR backhaul only, band
+# steering off. Own run-once flag so a master upgraded with its config kept gets
+# it too; a user who switched Mesh off (user_disabled=1) is left alone.
+[ -f /etc/config/zte_mesh ] || exit 0
+[ "$(uci -q get zte_mesh.global.edition_default)" = 1 ] && exit 0
+if [ "$(uci -q get zte_mesh.global.user_disabled)" != 1 ] &&
+   [ "$(uci -q get zte_mesh.global.enabled)" != 1 ]; then
+	uci -q batch <<-'EOI'
+		set zte_mesh.global.enabled='1'
+		set zte_mesh.global.role='controller'
+		set zte_mesh.global.backhaul_mode='wired'
+		set zte_mesh.global.smart_connect='0'
+	EOI
+	# The service must also start at boot, not only be switched on in uci
+	[ -x /etc/init.d/zte-meshd ] && /etc/init.d/zte-meshd enable
+fi
+uci -q set zte_mesh.global.edition_default='1'
+uci -q commit zte_mesh
 
 exit 0
