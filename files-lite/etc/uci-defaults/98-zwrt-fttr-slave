@@ -32,17 +32,7 @@ EOI
 	commit zte_fttr
 EOI
 
-# Zero-touch wired Mesh onboarding, the main way this unit joins a master:
-# agent role, waits unconfigured for a controller on its Ethernet ports,
-# wireless backhaul and band steering off (same as the G7615AV5 Lite edition)
-[ ! -f /etc/config/zte_mesh ] || uci -q batch <<-'EOI'
-	set zte_mesh.global.enabled='1'
-	set zte_mesh.global.role='agent'
-	set zte_mesh.global.onboard_state='unconfigured'
-	set zte_mesh.global.backhaul_mode='wired'
-	set zte_mesh.global.smart_connect='0'
-	commit zte_mesh
-EOI
+# Zero-touch Mesh agent: 80-zwrt-zmesh-edition + 91-zmesh-edition (zmesh)
 
 # Tell several slaves apart in the DHCP lease list of the master. lan1 is the
 # 2.5G port on the ZX279201 companion (zte,companion-lan), present on G100P too.
