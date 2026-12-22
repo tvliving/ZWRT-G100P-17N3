@@ -49,7 +49,7 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
   - 不改 PON 口的设置（原因见下一节）。`v2026.12.22` 起 PON 发光总开关默认是开的，Full 和 Lite 都一样；保留配置升级时沿用原来的设置。**接运营商光纤前请先核对 SN 和 PON 模式**；
   - 主机名设为 `ZWRT-Slave-<lan1 MAC 后 4 位>`，便于在主节点的 DHCP 列表里区分。
 
-两版共用的 `files/`：`95-zwrt-g100p-tuning`（ZRAM 用 `lzo-rle`、国内 NTP、LAN 的 NTP 重定向、VSFTPD 默认关闭）和 `br-lan` 组播发现报文（SSDP/WSD/mDNS）的 `raw_prerouting notrack` 规则，内容与 G7615AV5 相同。
+两版共用的 `files/`：`95-zwrt-g100p-tuning`（ZRAM 用 `lzo-rle`、国内 NTP、LAN 的 NTP 重定向、VSFTPD 默认关闭）和 `br-lan` 组播发现报文（SSDP/WSD/mDNS）的 `raw_prerouting notrack` 规则，内容与 G7615AV5 相同。`95-zwrt-g100p-tuning` 只在全新首次启动时设置一次，保留配置升级不会改动已有的 NTP、防火墙、ZRAM 和 VSFTPD 设置。
 
 ---
 

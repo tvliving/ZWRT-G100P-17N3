@@ -1,31 +1,37 @@
 #!/bin/sh
 # First-boot system & firewall tuning for ZTE G100P-17N3 (ZX279133 dual-core A53, Linux 7.3.x).
 # Same content as 95-zwrt-g7615av5-tuning of ZWRT-G7615AV5: nothing in it is board specific.
+#
+# These are defaults, not policy: they are set once, on a clean first boot. The
+# script runs again after every sysupgrade; whatever came with the kept config is
+# left alone, also when it comes from a version that did not set the marker yet.
+# The marker is in /etc/config/system: sysupgrade keeps it, a factory reset drops it.
 
-# 1. ZRAM algorithm fix:
-#    OpenWrt /etc/init.d/zram defaults to legacy "lzo" when zram_comp_algo is unset, overriding
-#    the kernel's faster "lzo-rle" default. Explicitly pin lzo-rle.
-#    (Note: Linux 7.3 manages per-CPU compression streams automatically in kernel; ZX279133 is
-#    dual-core CPU0/CPU1, so no manual zram_comp_streams=4 or iperf3 -A 3 affinity is set.)
-if uci -q get system.@system[0] >/dev/null; then
-	uci set system.@system[0].zram_comp_algo='lzo-rle'
+# Until /etc/init.d/done removes it, the archive that preinit restored is still here
+KEPT=
+if [ -f /sysupgrade.tgz ]; then
+	KEPT="$(tar -tzf /sysupgrade.tgz 2>/dev/null | sed -n 's#^\(\./\)*etc/config/##p')"
+elif [ -f /tmp/sysupgrade.tar ]; then
+	KEPT="$(tar -tf /tmp/sysupgrade.tar 2>/dev/null | sed -n 's#^\(\./\)*etc/config/##p')"
 fi
 
-# 2. High-availability domestic NTP servers & local LAN NTP server
-if uci -q get system.ntp >/dev/null; then
-	uci set system.ntp.enabled='1'
-	uci set system.ntp.enable_server='1'
-	uci -q delete system.ntp.server
-	uci add_list system.ntp.server='ntp.aliyun.com'
-	uci add_list system.ntp.server='ntp.tencent.com'
-	uci add_list system.ntp.server='ntp.ntsc.ac.cn'
-	uci add_list system.ntp.server='cn.ntp.org.cn'
-fi
-uci commit system
+# Without an archive: older versions of this script left no marker, but they always
+# pinned zram_comp_algo, which nothing else sets on a clean first boot.
+DONE="$(uci -q get system.@system[0].zwrt_tuning_done)"
+SEEN="$DONE$(uci -q get system.@system[0].zram_comp_algo)"
 
-# 3. Transparent LAN UDP/123 NTP calibration redirect to local ntpd
-if uci -q get firewall.@defaults[0] >/dev/null; then
-	uci -q delete firewall.zwrt_ntp_hijack
+# is_new <config>: the file is as shipped or generated, not kept from before
+is_new() {
+	if [ -f /sysupgrade.tgz ] || [ -f /tmp/sysupgrade.tar ]; then
+		! echo "$KEPT" | grep -qx "$1"
+	else
+		[ -z "$SEEN" ]
+	fi
+}
+
+# 1. Transparent LAN UDP/123 NTP calibration redirect to local ntpd.
+#    A kept firewall without the rule means that the user deleted it.
+if [ -z "$DONE" ] && is_new firewall && uci -q get firewall.@defaults[0] >/dev/null; then
 	uci set firewall.zwrt_ntp_hijack='redirect'
 	uci set firewall.zwrt_ntp_hijack.name='ZWRT-LAN-NTP-Redirect'
 	uci set firewall.zwrt_ntp_hijack.src='lan'
@@ -37,11 +43,40 @@ if uci -q get firewall.@defaults[0] >/dev/null; then
 	uci commit firewall
 fi
 
-# 4. Keep vsftpd disabled by default on fresh flash (enable on demand in LuCI Services -> FTP)
-if uci -q get vsftpd.listen >/dev/null; then
+# 2. Keep vsftpd disabled by default (enable on demand in LuCI Services -> FTP).
+#    Its shipped config listens. Not tied to the marker: an upgrade that adds vsftpd
+#    (Lite to Full, or from an older version without it) must not open an FTP server.
+if is_new vsftpd && uci -q get vsftpd.listen >/dev/null; then
 	uci set vsftpd.listen.enable4='0'
 	uci set vsftpd.listen.enable6='0'
 	uci commit vsftpd
+fi
+
+# The marker is committed together with the system settings and after the other files,
+# so a first boot that is cut short starts over.
+if [ -z "$DONE" ] && uci -q get system.@system[0] >/dev/null; then
+	if is_new system; then
+		# 3. ZRAM algorithm fix:
+		#    OpenWrt /etc/init.d/zram defaults to legacy "lzo" when zram_comp_algo is unset,
+		#    overriding the kernel's faster "lzo-rle" default. Explicitly pin lzo-rle.
+		#    (Note: Linux 7.3 manages per-CPU compression streams automatically in kernel;
+		#    ZX279133 is dual-core CPU0/CPU1, so no manual zram_comp_streams=4 or iperf3 -A 3
+		#    affinity is set.)
+		uci set system.@system[0].zram_comp_algo='lzo-rle'
+
+		# 4. High-availability domestic NTP servers & local LAN NTP server
+		if uci -q get system.ntp >/dev/null; then
+			uci set system.ntp.enabled='1'
+			uci set system.ntp.enable_server='1'
+			uci -q delete system.ntp.server
+			uci add_list system.ntp.server='ntp.aliyun.com'
+			uci add_list system.ntp.server='ntp.tencent.com'
+			uci add_list system.ntp.server='ntp.ntsc.ac.cn'
+			uci add_list system.ntp.server='cn.ntp.org.cn'
+		fi
+	fi
+	uci set system.@system[0].zwrt_tuning_done='1'
+	uci commit system
 fi
 
 exit 0
