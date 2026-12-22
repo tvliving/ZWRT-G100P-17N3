@@ -1,0 +1,12 @@
+# 更新日志
+
+每个版本一个文件，写更新内容、升级步骤、实测结果和已知问题。固件在 [Releases](https://github.com/vhu231/ZWRT-G100P-17N3/releases) 下载。
+
+| 更新日志 | 固件 |
+| :--- | :--- |
+| [v2026.12.23-facb2be91b](v2026.12.23-facb2be91b.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b) |
+| [v2026.12.22-9b4cc0b9ba](v2026.12.22-9b4cc0b9ba.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.22-9b4cc0b9ba) |
+| [v2026.12.22-689ef5ed57](v2026.12.22-689ef5ed57.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.22-689ef5ed57) |
+| [v2026.12.21-86eb748cca](v2026.12.21-86eb748cca.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.21-86eb748cca) |
+| [v2026.12.19-ea4b77b506](v2026.12.19-ea4b77b506.md)（预发布） | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.19-ea4b77b506) |
+| [v2026.12.19-047f5394c7](v2026.12.19-047f5394c7.md)（预发布） | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.19-047f5394c7) |

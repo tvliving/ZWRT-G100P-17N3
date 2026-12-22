@@ -1,6 +1,8 @@
 # ZWRT G100P-17N3 `vYYYY.MM.DD-<ZWRT-Mod sha>`
 
-<!-- Copy this file to .github/release-notes/<tag>.md, fill it in, then run the
+<!-- Copy this file to changelog/<tag>.md, fill it in and add a line to changelog/README.md.
+     Write the short release page (downloads, warnings, link to the changelog) to
+     .github/release-notes/<tag>.md like the one of the last release, then run the
      "Publish Release from repo firmware/" workflow with the same tag. Never paste
      serial numbers, MAC addresses, LOID or passwords from a device into the notes. -->
 

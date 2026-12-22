@@ -1,6 +1,6 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.23-facb2be91b`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b)，和 Release 里是同一份文件；更新内容和升级步骤见 Release 说明。
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.23-facb2be91b`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b)，和 Release 里是同一份文件；更新内容和升级步骤见[更新日志](changelog/v2026.12.23-facb2be91b.md)，所有版本的日志在 [`changelog/`](changelog)。
 
 > **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过。本仓库现在提供**免拆刷机套件 zttl**（原厂 → ZWRT，以及从完整备份刷回原厂），但套件和过渡镜像都**还没有在实机上跑过**；Lite 版、上行 XG-PON 也未实机验证，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
 
@@ -355,7 +355,7 @@ zwrt-g100-restore -s 192.168.1.100:8000
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 当前版本 `v2026.12.23-facb2be91b`（Full） | **已验证**（2026-12-23）：保留配置升级（从本轮测试版）和不保留配置升级各一次成功，不保留配置时约 131 秒后能登录；从光猫自动入网；自检没有失败项。电脑到从光猫 1372–1419 Mbit/s；路由转发下行 1420、上行 949 Mbit/s；5G 手机下行 755、上行 489 Mbit/s，都走硬件。完整结果和已知风险见 [Release 说明](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b) |
+| 当前版本 `v2026.12.23-facb2be91b`（Full） | **已验证**（2026-12-23）：保留配置升级（从本轮测试版）和不保留配置升级各一次成功，不保留配置时约 131 秒后能登录；从光猫自动入网；自检没有失败项。电脑到从光猫 1372–1419 Mbit/s；路由转发下行 1420、上行 949 Mbit/s；5G 手机下行 755、上行 489 Mbit/s，都走硬件。完整结果和已知风险见[更新日志](changelog/v2026.12.23-facb2be91b.md) |
 | 固件构建（Full / Lite / 过渡镜像） | 已构建；过渡镜像小于上限 `0xf00000`（15,728,640 字节），`scripts/check_transit_itb.py` 检查通过 |
 | 从 Heroicus v1.2.3（464 MiB）刷入（`sysupgrade -n`） | **已验证**；`-F -n`（FerroOS 3.x）未验证 |
 | 本固件 → 本固件保留配置升级（Full） | **已验证**，最近一次是 `v2026.12.22-689ef5ed57` → `v2026.12.22-9b4cc0b9ba` |
@@ -410,7 +410,7 @@ wsl -u root -- bash scripts/wsl_build_g100p_transit.sh   # 过渡镜像 -> firmw
 - `scripts/remote/run_build_g100p.sh` 是维护者在自己的构建服务器上使用的脚本；同一次构建了 `full` 和 `transit` 时，它会接着运行 `scripts/make_zttl_kit.sh`。
 - **过渡镜像的硬性要求**（`wsl_build_g100p_transit.sh` 不满足就失败）：独立的 xz initrd（`CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE`、`CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ`）、选中 `zte-g100-migrate`、`uboot-envtools`、`ubi-utils`、`nand-utils`，不含 LuCI、WireGuard、`zx-sec-ctl` 等；`.itb` 不超过 `0xf00000` 字节（超过就删掉产物并报错）；`scripts/check_transit_itb.py` 检查 FIT 结构、设备树、initrd 里工具齐全且权限 0755、`zwrt-nandblk` 是静态 aarch64 程序。
 - **组装套件**：`bash scripts/make_zttl_kit.sh`（需要 `firmware/` 里已有过渡镜像和 Full `.bin`）。它把 `tools/zttl/` 的脚本、从过渡镜像 initrd 里取出的 `zwrt-nandblk`（保证与过渡系统里的是同一个文件）、过渡镜像和 Full 固件放进 `firmware/zttl/`，生成 `SHA256SUMS`，再按清单打包成 `firmware/zwrt-g100p-zttl.tar.gz`。`firmware/zttl/` 不进 git：刷机时它还会收到机器上传的私密文件（`from-device/`、`stage1/`、`restore/`）。
-- `.github/workflows/build-zwrt-g100p.yml` 只能手动触发，只上传构建产物；发布用 `publish-release-from-repo.yml`，从仓库里已提交的 `firmware/` 发布，说明文字取自 `.github/release-notes/<tag>.md`。
+- `.github/workflows/build-zwrt-g100p.yml` 只能手动触发，只上传构建产物；发布用 `publish-release-from-repo.yml`，从仓库里已提交的 `firmware/` 发布，Release 页的简短说明取自 `.github/release-notes/<tag>.md`，完整更新日志放在 [`changelog/`](changelog)。
 
 ---
 

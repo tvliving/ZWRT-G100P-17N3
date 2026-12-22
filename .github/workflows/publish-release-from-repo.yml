@@ -1,13 +1,14 @@
 name: Publish Release from repo firmware/ (no rebuild)
 
 # Publishes the images already committed in firmware/ and firmware/lite/ as a GitHub
-# Release. The release body is .github/release-notes/<tag>.md (see TEMPLATE.md).
+# Release. The release body is the short .github/release-notes/<tag>.md (downloads and
+# warnings); the full changelog is changelog/<tag>.md (see changelog/TEMPLATE.md).
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, e.g. v2026.12.20-<ZWRT-Mod sha> (notes read from .github/release-notes/<tag>.md)'
+        description: 'Release tag, e.g. v2026.12.20-<ZWRT-Mod sha> (short text from .github/release-notes/<tag>.md, full changelog in changelog/<tag>.md)'
         required: true
         type: string
       prerelease:
@@ -38,6 +39,7 @@ jobs:
             exit 1
           fi
           test -f ".github/release-notes/${TAG}.md" || { echo "Missing .github/release-notes/${TAG}.md"; exit 1; }
+          test -f "changelog/${TAG}.md" || { echo "Missing changelog/${TAG}.md"; exit 1; }
 
       - name: Assemble release assets from firmware/
         env:
