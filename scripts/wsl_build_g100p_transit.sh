@@ -12,8 +12,8 @@
 # Root is only used to apt-install build dependencies; compiling runs as your normal WSL user.
 # Result: firmware/zwrt-zte-zx279133-zte_g100s-17n3-migrate-initramfs.itb, checked with
 # scripts/check_transit_itb.py. Hard limits (the build fails otherwise): separate xz initrd,
-# zte-g100-migrate + uboot-envtools + ubi-utils + nand-utils selected, no LuCI / tunnel /
-# crypto packages, ITB <= 0xf00000 bytes. If firmware/ also holds a Full sysupgrade.bin,
+# zte-g100-migrate + uboot-envtools + ubi-utils + nand-utils selected, no LuCI or WireGuard
+# tools, ITB <= 0xf00000 bytes. If firmware/ also holds a Full sysupgrade.bin,
 # scripts/make_zttl_kit.sh packs the kit (run_build_g100p.sh does that automatically).
 # Options (ZWRT_SRC, ZWRT_BRANCH, BUILD_DIR, ...): see wsl_build_common.sh.
 set -euo pipefail
@@ -27,8 +27,9 @@ TRANSIT_MAX_BYTES=$((0xf00000))
 # Must be =y after defconfig, and must not be =y (they make the image too big or are not
 # wanted in a RAM tool). The image/Config.in exceptions for this profile and the -pkg
 # entries in Device/zte_g100s-17n3-migrate are what make the second list hold.
-# (kmod-zte-fnoffload stays: zte-core depends on it. The ITB size check below is the
-# hard limit for everything else.)
+# (kmod-zte-fnoffload stays: zte-core depends on it, and it brings the tunnel modules it
+# depends on, kmod-wireguard among them. The ITB size check below is the hard limit for
+# everything else.)
 TRANSIT_REQUIRED=(
   CONFIG_TARGET_ROOTFS_INITRAMFS
   CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE
@@ -44,7 +45,6 @@ TRANSIT_FORBIDDEN=(
   CONFIG_PACKAGE_luci-base
   CONFIG_PACKAGE_default-settings-chn
   CONFIG_PACKAGE_block-mount
-  CONFIG_PACKAGE_kmod-wireguard
   CONFIG_PACKAGE_wireguard-tools
   CONFIG_PACKAGE_zx-sec-ctl
   CONFIG_PACKAGE_kmod-mt7996e
@@ -63,7 +63,7 @@ check_transit_config() {
     fi
   done
   [ "$bad" = 0 ] || zwrt_die "transit .config check failed (see image/Config.in and Device/zte_g100s-17n3-migrate)"
-  echo "[+] transit .config: separate xz initrd, zte-g100-migrate and tools selected, no LuCI/tunnels/crypto"
+  echo "[+] transit .config: separate xz initrd, zte-g100-migrate and tools selected, no LuCI or WireGuard tools"
 }
 
 build_transit() {
