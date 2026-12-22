@@ -197,7 +197,7 @@ do_check() {
 	free=$(df -k /tmp | awk 'NR == 2 { print $4 }')
 	[ "${free:-0}" -ge $((34 * 1024)) ] || die "/tmp has only ${free:-?} KiB free, need 34 MiB"
 
-	# A1.8: proof (no MAC, SN, passwords or env values except bootcmd)
+	# A1.8: proof, with every env value as it is (ethaddr included)
 	"$H" read mtd1 0x300000 0x20000 --padbad > "$W/env_cur.bin" || die "cannot dump the env"
 	{
 		echo "zttl_proof=1"
@@ -230,6 +230,12 @@ do_check() {
 		cat "$W/info.slot"
 		echo "--- env variable names"
 		"$H" env-check mtd1 0x300000 --names
+		echo "--- env values"
+		"$H" env-check "$W/env_cur.bin" --names | while read -r k; do
+			# names have no spaces; skip the "OK env crc ..." summary line
+			case "$k" in *" "* | "") continue ;; esac
+			printf '%s=%s\n' "$k" "$("$H" env-get "$W/env_cur.bin" "$k")"
+		done
 	} > "$W/proof.txt" 2>&1
 	log "A1 OK"
 }

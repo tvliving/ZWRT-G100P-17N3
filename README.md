@@ -181,7 +181,7 @@ Windows 防火墙弹窗时允许 Python 访问专用网络。下面的命令里 
 cd /tmp && wget -O zwrt-g100-stock.sh http://192.168.1.100:8000/zwrt-g100-stock.sh && sh zwrt-g100-stock.sh check 192.168.1.100:8000
 ```
 
-下载并校验 `zwrt-nandblk`，逐项核对 `/proc/mtd` 和 sysfs 偏移（只认 512 MiB 原厂布局）、选出空闲槽、确认 `u-boot` 分区无坏块、环境变量 CRC 正确且 `bootcmd=zxboot`、空闲槽前 16 MiB 至少有 15 MiB 好块、`/tmp` 空间足够，然后把 `proof.txt`（布局、坏块、所选槽、环境变量**名字**和 SHA-256，不含 MAC/SN）和当前环境变量 `env_cur.bin` 上传到电脑，逐个核对电脑算出的 SHA-256。最后显示设备 id（形如 `g100-20261219-153000`）。
+下载并校验 `zwrt-nandblk`，逐项核对 `/proc/mtd` 和 sysfs 偏移（只认 512 MiB 原厂布局）、选出空闲槽、确认 `u-boot` 分区无坏块、环境变量 CRC 正确且 `bootcmd=zxboot`、空闲槽前 16 MiB 至少有 15 MiB 好块、`/tmp` 空间足够，然后把 `proof.txt`（布局、坏块、所选槽、环境变量的名字、SHA-256 和全部原值，含 MAC 地址 `ethaddr`）和当前环境变量 `env_cur.bin` 上传到电脑，逐个核对电脑算出的 SHA-256。最后显示设备 id（形如 `g100-20261219-153000`）。`from-device/`、`stage1/`、`restore/` 里的文件都含有本机信息，不要公开贴出。
 
 **A2：完整备份（强烈建议）**
 
@@ -307,7 +307,7 @@ sh zttl.sh restore-prep <备份目录>
 python .\zwrt_g100_kit.py restore-prep --backup <备份目录>
 ```
 
-检查 `mtd9_kernel1.bin`、`mtd10_kernel2.bin`（各 64 MiB）、`mtd6_framework.bin`、`mtd7_framework1.bin`（各 32 MiB）、`mtd11_plugin_data.bin`（288 MiB）、`mtd3_parameter_tags.bin`、`mtd1_u-boot.bin`、`env_stock.bin` 齐全且大小精确，有 `SHA256SUMS.backup` 就先核对；`env_stock.bin` 的 CRC 正确、`bootcmd=zxboot`、与 `mtd1_u-boot.bin` 的 `0x300000` 处一致；两个内核槽开头是中兴镜像头；`plugin_data` 的非空块都以 `UBI#` 开头。然后切出 30 个 16 MiB 的 `restore/blk-NN.bin`，生成 `restore/restore.manifest`（每片的地址、SHA-256 和“全 0xFF 块”位图，以及 `parameter tags`、U-Boot 本体和 `ethaddr` 的**哈希**，用来确认是同一台机），只打印统计数字，其中“0xFF holes”应正好是这台机的坏块位置。想先看统计不写文件，加 `--dry-run`。备份目录里有 `ecc.txt` 时会读它（列入 `SHA256SUMS.backup` 却缺失、或内容格式不对都会停止）：要写回的区域里有读出时 ECC 不可纠正的块就拒绝，除非加 `--accept-ecc`；没有 `ecc.txt` 的第三方备份只提示 ECC 状态未知。
+检查 `mtd9_kernel1.bin`、`mtd10_kernel2.bin`（各 64 MiB）、`mtd6_framework.bin`、`mtd7_framework1.bin`（各 32 MiB）、`mtd11_plugin_data.bin`（288 MiB）、`mtd3_parameter_tags.bin`、`mtd1_u-boot.bin`、`env_stock.bin` 齐全且大小精确，有 `SHA256SUMS.backup` 就先核对；`env_stock.bin` 的 CRC 正确、`bootcmd=zxboot`、与 `mtd1_u-boot.bin` 的 `0x300000` 处一致；两个内核槽开头是中兴镜像头；`plugin_data` 的非空块都以 `UBI#` 开头。然后切出 30 个 16 MiB 的 `restore/blk-NN.bin`，生成 `restore/restore.manifest`（每片的地址、SHA-256 和“全 0xFF 块”位图，以及用来确认是同一台机的 `parameter tags` 哈希、U-Boot 本体哈希和 `ethaddr` 原值；另附 `ethaddr` 的哈希，供旧固件里的恢复脚本使用），打印 `ethaddr` 和统计数字，其中“0xFF holes”应正好是这台机的坏块位置。想先看统计不写文件，加 `--dry-run`。备份目录里有 `ecc.txt` 时会读它（列入 `SHA256SUMS.backup` 却缺失、或内容格式不对都会停止）：要写回的区域里有读出时 ECC 不可纠正的块就拒绝，除非加 `--accept-ecc`；没有 `ecc.txt` 的第三方备份只提示 ECC 状态未知。
 
 **C1：在 ZWRT（或 Heroicus 464 MiB）上把过渡镜像写进内核分区**
 
@@ -323,7 +323,7 @@ cd /tmp && wget -O zwrt-g100-to-transit.sh http://192.168.1.100:8000/zwrt-g100-t
 zwrt-g100-restore -s 192.168.1.100:8000
 ```
 
-写之前检查：RAM 根、布局、没有挂接 UBI；环境变量必须是 `run zwrt_load_k zwrt_boot` 且从内核分区（`0x1c00000`）读取，内核分区里确实是过渡镜像（这样写 ubi 区时断电还能回到过渡系统）；下载清单和 `env_stock.bin` 并校验；确认是同一台机（`parameter tags`、U-Boot 本体和 `ethaddr` 都只比哈希、不显示）；内核和 ubi 分区**现在的每个坏块**在备份里都必须是全 0xFF 块，否则一块都不写就停止（这也会拦下跳坏块顺移的备份）。输入 `RESTORE` 后：
+写之前检查：RAM 根、布局、没有挂接 UBI；环境变量必须是 `run zwrt_load_k zwrt_boot` 且从内核分区（`0x1c00000`）读取，内核分区里确实是过渡镜像（这样写 ubi 区时断电还能回到过渡系统）；下载清单和 `env_stock.bin` 并校验；确认是同一台机（`parameter tags`、U-Boot 本体比哈希；`ethaddr` 比原值并显示出来，不一致时显示双方的值，旧版清单只有哈希时比哈希）；内核和 ubi 分区**现在的每个坏块**在备份里都必须是全 0xFF 块，否则一块都不写就停止（这也会拦下跳坏块顺移的备份）。输入 `RESTORE` 后：
 
 1. 先写第 1–29 片（ubi 区）：每片先比对，已一致就跳过（可以续做）；否则下载、校验、按物理位置写入、整片回读比对；
 2. 第 1–29 片全部再复核一遍（这时内核区还没动；464 MiB 读一遍，估计要几分钟，未实测）；

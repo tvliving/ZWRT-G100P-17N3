@@ -7,7 +7,7 @@ Standard library only, Python 3.8+. Run it from the kit directory
 
   verify                         check every file listed in SHA256SUMS
   serve [--bind IP] [--port N]   HTTP for the unit: GET kit files, PUT/POST uploads
-  env show FILE [--key K]...     CRC, variable names, values of the given keys only
+  env show FILE [--key K]...     CRC and every variable as key=value (only K with --key)
   env check FILE                 CRC only
   stage1 from-device/<id>        one-shot U-Boot env for zwrt-g100-stock.sh install
   backup-check from-device/<id>  join the uploaded backup parts, write SHA256SUMS.backup
@@ -18,8 +18,8 @@ Standard library only, Python 3.8+. Run it from the kit directory
 The U-Boot env codec is ported from Heroicus/ZWRT-G100S-17N3
 tools/g100s-17n3/g100s_mk_env.py (GPL-2.0-only): one 0x20000-byte copy,
 little-endian CRC32 of the rest, "k=v\\0" sorted by key, 0x00 padding, no flags
-byte. Secret values (MAC, SN, LOID, passwords) are never printed: env values
-are shown only for keys asked for, identity checks use hashes.
+byte. Env values are printed as they are; the same-unit check compares the
+env ethaddr as a value.
 """
 import argparse
 import hashlib
@@ -320,10 +320,13 @@ def cmd_env(a):
         die("%s: %s" % (a.file, e), 1)
     print("CRC %s, %d variables, sha256 %s" % ("OK" if ok else "MISMATCH", len(kv), sha_bytes(blob)))
     if a.action == "show":
-        print("names: " + " ".join(k.decode("latin-1") for k in order))
-        for key in a.key or []:
-            v = kv.get(key.encode())
-            print("%s=%s" % (key, v.decode("latin-1") if v is not None else "(not set)"))
+        if a.key:
+            for key in a.key:
+                v = kv.get(key.encode())
+                print("%s=%s" % (key, v.decode("latin-1") if v is not None else "(not set)"))
+        else:
+            for k in order:
+                print("%s=%s" % (k.decode("latin-1"), kv[k].decode("latin-1")))
     return 0 if ok else 1
 
 
@@ -546,6 +549,7 @@ def cmd_restore_prep(a):
     eth = env_kv.get(b"ethaddr")
     if eth is None:
         die("env_stock.bin has no ethaddr (needed for the same-unit check)")
+    print("env_stock.bin ethaddr %s" % eth.decode("latin-1"))
     for fname in ("mtd9_kernel1.bin", "mtd10_kernel2.bin"):
         with open(os.path.join(bdir, fname), "rb") as f:
             if f.read(16) != ZTE_MAGIC:
@@ -596,6 +600,8 @@ def cmd_restore_prep(a):
     manifest = ["zttl-restore 1", "base 0x%x" % DATA_START, "slices 30"] + lines + [
         "id_param_tags_sha256 %s" % sha_file(os.path.join(bdir, "mtd3_parameter_tags.bin")),
         "id_uboot_body_sha256 %s" % sha_bytes(uboot[:0x300000]),
+        "id_ethaddr %s" % eth.decode("latin-1"),
+        # for zwrt-g100-restore from older firmware, which compares the hash
         "id_ethaddr_sha256 %s" % sha_bytes(eth + b"\n"),
         "env_stock_sha256 %s" % sha_bytes(env_blob),
     ]
