@@ -1,6 +1,6 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`@NEWTAG@`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/@NEWTAG@)，和 Release 里是同一份文件；更新内容和升级步骤见 Release 说明。
 
 > **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过。本仓库现在提供**免拆刷机套件 zttl**（原厂 → ZWRT，以及从完整备份刷回原厂），但套件和过渡镜像都**还没有在实机上跑过**；Lite 版、上行 XG-PON 也未实机验证，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
 
@@ -34,19 +34,19 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
 
 | 版本 | 用途 | 内容 |
 | :--- | :--- | :--- |
-| **Full** | 主光猫 / 日常主路由 | 软件包与 ZWRT-G7615AV5 的 Full 版相同：ZFP 硬件加速、Wi-Fi 7、PON、FTTR mini-OLT（`zte-fttrd`）、EasyMesh（`zte-meshd`）、`Design` / `Argon` / `WinBox`（不设为默认）主题、IPTV、Prism、FlowProxy、Diskman、Samba4、CIFS、VSFTPD、FileTransfer、TTYD、DDNS、UPnP、WOL、usteer、CPU 调频、内存释放、Vlmcsd、OpenVPN Server、NPU 行为审计、Lumen、USB 存储自动挂载与共享、ZRAM 和常用命令行工具；不含 iStore |
+| **Full** | 主光猫 / 日常主路由 | 软件包与 ZWRT-G7615AV5 的 Full 版基本相同，多了 CPU 调频：ZFP 硬件加速、Wi-Fi 7、PON、FTTR mini-OLT（`zte-fttrd`）、Mesh 组网（`zmesh`）、`Design` / `Argon` / `WinBox`（不设为默认）主题、IPTV、Prism、FlowProxy、Diskman、Samba4、CIFS、VSFTPD、FileTransfer、TTYD、DDNS、UPnP、WOL、usteer、CPU 调频、内存释放、Vlmcsd、OpenVPN Server、NPU 行为审计、Lumen、USB 存储自动挂载与共享、ZRAM 和常用命令行工具；不含 iStore |
 | **Lite** | 从节点（接在 ZWRT 主光猫下） | ZWRT 默认软件集 + TTYD、usteer、iperf3、htop、curl、ZRAM；不含存储、共享、VPN 等应用 |
 
 两版只在首次开机的默认设置上有区别：
 
 - **Full**（`files-full/etc/uci-defaults/98-zwrt-fttr-master`）：
   - 打开 FTTR 口的 mini-OLT（`zte_fttr.global.enabled=1`）；
-  - 默认作为 Mesh 主路由（`zte_mesh` `role=controller`、有线回程、不开双频合一）。`zte-meshd` 第一次启动时接管本机 Wi-Fi 作为全屋 Mesh Wi-Fi：密码不变，名称去掉末尾的 `-2G` / `-5G` 后作为 2.4G 名称，5G 名称为「<名称>_5G」；光纤或网线接入的 Lite 从节点会自动同步；
-  - 两项都只做一次：从没开过 Mesh 的旧版保留配置升级时也会打开这一次；以后在 LuCI 里关掉会一直保持，之后的升级不会再打开。
+  - 默认作为 Mesh 主路由（`80-zwrt-zmesh-edition` 标记版本，`zmesh` 包据此设为 controller、有线回程、不开双频合一）。第一次启动时把本机现有的 Wi-Fi 名称和密码导入 Mesh 配置，不改动它们；2.4G 和 5G 名称不同时，从节点也按频段拿到各自的名称和密码；
+  - 两项都只做一次：以后在 LuCI 里关掉会一直保持，之后的升级不会再打开。
 - **Lite**（`files-lite/etc/uci-defaults/98-zwrt-fttr-slave`）：
-  - `zte_mesh` 设为有线回程的 agent（`role=agent`、`onboard_state=unconfigured`、`backhaul_mode=wired`、`smart_connect=0`），网线接到 ZWRT 主路由后自动加入 Mesh；
+  - 作为 Mesh 子节点：`zmesh-agent` 常驻，本机不运行 `zmeshd` 主控，也不开无线回程。用网线接入时，要先在主路由上打开配对窗口（LuCI「Mesh 组网」里的配对按钮或 WPS 键，120 秒）；`v2026.12.21-86eb748cca` 及更早版本的“插网线即入网”已经取消；
   - 打开本机 FTTR 口的 mini-OLT，下面可以再挂 G7615AV5 从光猫；
-  - PON 口保持出厂设置（`pon.main.enabled=0`），也不改 PON 模式（原因见下一节）；
+  - 不改 PON 口的设置（原因见下一节）。`v2026.12.22` 起 PON 发光总开关默认是开的，Full 和 Lite 都一样；保留配置升级时沿用原来的设置。**接运营商光纤前请先核对 SN 和 PON 模式**；
   - 主机名设为 `ZWRT-Slave-<lan1 MAC 后 4 位>`，便于在主节点的 DHCP 列表里区分。
 
 两版共用的 `files/`：`95-zwrt-g100p-tuning`（ZRAM 用 `lzo-rle`、国内 NTP、LAN 的 NTP 重定向、VSFTPD 默认关闭）和 `br-lan` 组播发现报文（SSDP/WSD/mDNS）的 `raw_prerouting notrack` 规则，内容与 G7615AV5 相同。
@@ -58,7 +58,7 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
 | 组网方式 | 预期 | 说明 |
 | :--- | :--- | :--- |
 | **G100P（Full）做主光猫，G7615AV5（ZWRT 从光猫模式）做光纤从光猫** | **已实测可用**（2026-12-19） | G100P 的 UX3326S 下行发 1490 nm、收 1310 nm，与 G7615AV5 从光猫的 GPON BoB（GN25L95）波长匹配。`zte-fttrd` 启动后约 3 秒从光猫测距上线（O5）、OMCI 下发，业务数据经光纤转发；开机后约 40 秒内 BIP 误码反复出现，`zte-fttrd` 两次重新开光，之后稳定 |
-| **G100P（Lite）通过网线接 ZWRT 主路由** | 应可工作，**未实测** | 走 `zte-meshd` 的有线自动入网，与 G7615AV5 Lite 的网线接入方式相同 |
+| **G100P（Lite）通过网线接 ZWRT 主路由** | 应可工作，**未实测** | 先在主路由上打开配对窗口，再插网线，与 G7615AV5 Lite 的网线接入方式相同 |
 | **G100P（Lite）下挂 G7615AV5 从光猫（菊花链）** | 未实测 | Lite 默认打开本机 mini-OLT |
 | **G100P 做光纤从光猫（PON 口接 ZWRT 主光猫的 FTTR 口）** | **光学上预计不可行** | 见下文 |
 
@@ -66,7 +66,7 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
 
 另外，`zte-pond` 会按光模块把 PON 模式限制在它支持的范围内：单颗 GN28L95 只报 `xgpon` 和 `10gepon_asym`，设成 `gpon` 也会被改回 `xgpon`。所以 Lite 版不去改 PON 模式，从节点默认走网线。
 
-**想在实机上确认：** 用光纤把 G100P 的 PON 口接到主光猫的 FTTR 口，先打开 PON（`uci set pon.main.enabled=1; uci commit pon; /etc/init.d/zte-pond restart`，Full 和 Lite 默认都关着），再看 `pondctl status --json` 里的接收光功率 `rx_power_dbm`。如果是约 `-40 dBm` 或 LOS，就证实收不到。看完可以把 `enabled` 改回 0。
+**想在实机上确认：** 用光纤把 G100P 的 PON 口接到主光猫的 FTTR 口，确认 PON 已打开（`uci get pon.main.enabled` 应为 `1`；不是的话执行 `uci set pon.main.enabled=1; uci commit pon; /etc/init.d/zte-pond restart`），再看 `pondctl status --json` 里的接收光功率 `rx_power_dbm`。如果是约 `-40 dBm` 或 LOS，就证实收不到。
 
 **光衰：** G7615AV5 之间用短光纤直连时，从光猫收光约 `-6 dBm`，超过 GPON B+ 的过载上限 `-8 dBm`，建议每跳主从之间加 13～15 dB 衰减（1:8 分光器或 10 dB 衰减器）。G100P 做主光猫时实测：UX3326S 发光约 `+3.5 dBm`，短光纤直连时从光猫处用光功率计测得 1490 nm 约 `-10 dBm`；主光猫收到从光猫的上行光约 `-16.6 dBm`。
 
@@ -79,11 +79,11 @@ ZWRT 默认管理地址 `http://192.168.1.1/`，用户名 `root`，默认无密�
 - 设置位置：LuCI「FTTR 全光组网」→ 配置页的「LOID 认证」卡片，对应 `/etc/config/zte_fttr` 的 `global` 段：
   - `loid_auth`：`legacy`（默认，按 SN 自动准入或白名单，与以前完全一样）、`loid`、`loid_pw`、`accept_any`；
   - `loid`、`loid_password`、`loid_profile`（默认 `ct_fttr`）、`loid_me`（`auto` 先试 CTC ME 65530，再试 ITU ONU-G）、`loid_dup_check`、`loid_retry_sec`。
-- ZWRT 从光猫默认上报 LOID `subGateway`、密码 `0000000000`，可在从光猫上用 `pon.main.fttr_loid` / `pon.main.fttr_loid_password` 修改。只有上级在 OLT-G 里表明是 ZWRT 主光猫时才上报这组值，接运营商 OLT 时仍上报运营商 LOID。
+- ZWRT 从光猫默认上报 LOID `subGateway`、密码 `0000000000`，可在从光猫上用 `pon.main.fttr_loid` / `pon.main.fttr_loid_password` 修改。只有 `pon.main.fttr_slave=1`（自动入网时由系统设置），并且上级在 OLT-G 里表明是 ZWRT 主光猫时才上报这组值，其他情况仍上报运营商 LOID。原厂从光猫没有配置 LOID 时上报的是空值，`loid` 和 `loid_pw` 会拒绝它。
 - `ct_fttr` 预设下所有从光猫 LOID 相同，所以不做重复检查。
 - 修改认证策略并保存后，已在线的从光猫会掉线重新注册。
 
-默认的 `legacy` 模式已实测（G7615AV5 从光猫按 SN 自动准入）；`loid` / `loid_pw` 认证**未经实机验证**。
+默认的 `legacy` 模式已在本机实测（G7615AV5 从光猫按 SN 自动准入）。另外三种模式和密码错误的情况，在 G7615AV5 主光猫上用同一份 `zte-fttrd` 源码测过，在 G100P 主光猫上还没有单独测。
 
 ### 激光关断保护
 
@@ -339,9 +339,10 @@ zwrt-g100-restore -s 192.168.1.100:8000
 
 ## 六、升级
 
-- **本固件 → 本固件（同一版本，Full → Full 或 Lite → Lite）**：LuCI「系统 → 备份与升级」或 `sysupgrade`，可以保留配置。
+- **本固件 → 本固件（Full → Full 或 Lite → Lite）**：LuCI「系统 → 备份与升级」或 `sysupgrade`。**建议不保留配置**，从 `v2026.12.21-86eb748cca` 或更早的版本升级时尤其如此（Mesh 从 `zte-meshd` 换成了 `zmesh`）。升级前先备份配置，并记下 PON 的 SN、LOID 和密码、宽带账号和 Wi-Fi 设置；升级后先拔着光纤，填好 SN 和 PON 模式再插上。
+- **有从光猫时，先升级全部从光猫（Lite），最后升级主光猫。**
 - **Full ↔ Lite 互换**：不要保留配置，`sysupgrade -n <固件>`。
-- ⚠️ **`v2026.12.19-047f5394c7` 及更早的 Lite 版升级到新版时必须不保留配置**（LuCI 取消勾选「保留配置」，或 `sysupgrade -n`），即升级并恢复出厂设置。新版去掉了轮询式的 `zte-fttr-slave` 守护进程和 `fttr_slave` / `fttr_hw_bridge` / `fttr_auto_mesh` 选项，从节点只走 `zte-pond` 热插拔 + `zte-meshd` 的事件驱动入网，不迁移旧版 Lite 的配置。
+- ⚠️ **`v2026.12.19-047f5394c7` 及更早的 Lite 版升级到新版时必须不保留配置**（LuCI 取消勾选「保留配置」，或 `sysupgrade -n`），即升级并恢复出厂设置。新版去掉了轮询式的 `zte-fttr-slave` 守护进程和 `fttr_slave` / `fttr_hw_bridge` / `fttr_auto_mesh` 选项，也不迁移这些旧版 Lite 的配置。
 - **本固件 ↔ Heroicus 固件**：一律不保留配置，见第五节。
 - 过渡镜像 `.itb` 只用于内存启动，**不要**在 LuCI 里上传或用 `sysupgrade` 刷写：通用的 NAND 升级流程会把裸 FIT 写进 UBI 并删除根文件系统。本固件在 G100 上会拒绝这种文件，但其他固件不一定拒绝。
 - G7615AV5 等其他机型的固件设备名不同，会被 `sysupgrade` 拒绝，不要用 `-F` 强刷。
@@ -350,13 +351,15 @@ zwrt-g100-restore -s 192.168.1.100:8000
 
 ## 七、实机验证情况
 
-截至 2026-12-19，在一台 G100P-17N3（512 MiB，vid=10）上的结果：
+截至 2026-12-22，在一台 G100P-17N3（512 MiB，vid=10）上的结果。没有注明版本的项目是 `v2026.12.19` 前后的固件测的，之后的版本没有逐项重测：
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 固件构建（Full / Lite / 过渡镜像） | 已构建；过渡镜像 12,711,772 字节（上限 `0xf00000` = 15,728,640），`scripts/check_transit_itb.py` 检查通过 |
+| 当前版本 `@NEWTAG@`（Full） | @TESTED@ |
+| 固件构建（Full / Lite / 过渡镜像） | 已构建；过渡镜像小于上限 `0xf00000`（15,728,640 字节），`scripts/check_transit_itb.py` 检查通过 |
 | 从 Heroicus v1.2.3（464 MiB）刷入（`sysupgrade -n`） | **已验证**；`-F -n`（FerroOS 3.x）未验证 |
-| 本固件 → 本固件保留配置升级（Full） | **已验证** |
+| 本固件 → 本固件保留配置升级（Full） | **已验证**，最近一次是 `v2026.12.22-689ef5ed57` → `v2026.12.22-9b4cc0b9ba` |
+| 不保留配置升级（Full） | 截至 `v2026.12.22-9b4cc0b9ba` 未验证，之后的见第一行 |
 | 从原厂经 Heroicus v1.2.3 套件迁移 | 测试机当初就是这样从原厂迁移的（写 `kernel2` 槽；套件本身的问题见第五节）；本仓库未复测 |
 | zttl 免拆套件：原厂侧 check / backup / install（A1–A4） | 未验证 |
 | zttl：过渡系统 → ZWRT（`zwrt-g100-install`） | 未验证 |
@@ -367,21 +370,24 @@ zwrt-g100-restore -s 192.168.1.100:8000
 | 网口 | `lan4`、`lan5` 收发正常；`lan2`、`lan3` 未接线未测；2.5G 口（`lan1`）和机壳标签对应未核对 |
 | LED、按键（vid=10） | LED 名称与 Heroicus 一致；按键未验证 |
 | MT7993 Wi-Fi 7（2.4G / 5G） | **已验证**：校准数据加载，两个频段的 AP 正常启动 |
+| Wi-Fi 固件复位、重载驱动（`v2026.12.22-689ef5ed57`） | **已验证**：2.4G 和 5G 空闲时手动触发 L1 复位和整机重置，都自己恢复；5G 打流时复位也能恢复，之后下行 577–668、上行 384–451 Mbit/s；重载 `mt7996e` 后下行 638、上行 450 Mbit/s。2.4G 打流时的复位没有测 |
+| `zwrt-ppu-selftest --all`（`v2026.12.22-689ef5ed57`） | 8 项通过，0 项失败，2 项跳过 |
 | 上行 XG-PON（GN28L95）注册运营商 OLT | 未验证 |
 | FTTR mini-OLT（UX3326S 校准加载、开光） | **已验证**：校准写入后回读 0 字节不同 |
 | FTTR 主光猫下挂 G7615AV5 从光猫（ZWRT 从光猫模式） | **已验证**（`v2026.12.19-ea4b77b506`）：从光猫恢复出厂后零接触上线并加入 Mesh；关闭 Mesh、手机连从光猫 5G 与有线接主光猫的电脑双向 `iperf3`：本版固件 10 分钟平均 423 / 450 Mbit/s，上一个中间构建 35 分钟 411 / 431 Mbit/s，BIP 无新增、relock 0、漂移 0、不掉线；主光猫重启 3 次，OLT 初始化后 4–9 秒从光猫首次回到 O5；关光约 20 秒模拟断纤，开光后 5 秒内恢复；偶发问题见下方「已知问题」 |
-| LOID 认证 | `legacy`（默认）已验证；`loid` / `loid_pw` 未验证 |
+| LOID 认证 | `legacy`（默认）已验证；`loid` / `loid_pw` / `accept_any` 只在 G7615AV5 主光猫上测过 |
 | 激光关断保护（`kill -9`、进程卡死） | **已验证**，见第三节 |
 | Lite 版 | **未实机验证**（未在 G100P 上启动过） |
-| Full 默认开启 Mesh 主路由 | **已验证**：接管主光猫 Wi-Fi（密码不变，名称去掉 `-2G` / `-5G` 作为 2.4G 名称，5G 为「<名称>_5G」），LuCI 修改 SSID 后从光猫 6–7 秒同步 |
-| Lite 有线自动加入 Mesh | 未验证 |
+| Mesh 主路由带 G7615AV5 从光猫（`v2026.12.22-689ef5ed57`，`zmesh`） | **已验证**：2.4G / 5G 的名称和密码按频段同步；从光猫重启后 802.11r 恢复；从光猫解绑后点“恢复自动接入”，约 25 秒重新入网 |
+| Lite 用网线加入 Mesh | 未验证 |
 | G100P 做光纤从光猫 | 预计不可行，未实测 |
 | USB 存储 | 未验证 |
 
 **已知问题**
-- 偶发：主光猫重启或 `zte-fttrd` 重启后，主光猫收到的从光猫上行 PLOAM 解不出（日志 `garbled PLOAMu`），从光猫要 50 秒到 8 分钟才重新上线；默认配置下约 20 次中出现 2 次（8 分钟那次从光猫仍是上一个中间构建）。另有一次在更早的测试构建上，从光猫恢复出厂后首次开机停在 O3，重启从光猫后恢复；本版的零接触测试未复现。原因仍在排查。
+- **已修复**（`v2026.12.21-86eb748cca` 起）：主光猫重启或 `zte-fttrd` 重启后，偶尔解不出从光猫的上行 PLOAM（日志 `garbled PLOAMu`），从光猫要 50 秒到 8 分钟才重新上线。原因是开光后锁在了不好的相位，现在发现阶段遇到这种情况会自动重新开光。
 - 开机或从光猫恢复出厂后首次上线的十几秒内，常因 BIP 误码重启激光 1–2 次，之后稳定。
 - 关闭对称 GPON 发现（`zte_fttr.global.gpon_sym=0`）时，`urx_profile` 的自动值会回到 `legacy`，在本机上从光猫上线慢（实测 66 秒）且有 BIP 误码；请同时把 `urx_profile` 设为 `stock`。
+- 关闭 Wi-Fi 硬件转发（WOE）的设置写在 `/etc/modules.d/mt7996e`，这个文件不在保留配置的范围内（从升级脚本看出来的，没有实测），升级后 WOE 会恢复为开启，要重新关闭并重启。
 - `zte-fttrd` 一小时内崩溃超过 5 次时 procd 不再拉起它，激光保持关闭（安全状态），需要 `/etc/init.d/zte-fttrd restart` 或重启主光猫恢复。
 
 ---
@@ -396,7 +402,7 @@ wsl -u root -- bash scripts/wsl_build_g100p_lite.sh      # Lite    -> firmware\l
 wsl -u root -- bash scripts/wsl_build_g100p_transit.sh   # 过渡镜像 -> firmware\
 ```
 
-- 默认从 `vhu231/ZWRT-Mod` 的 `next` 分支构建（G100 支持已合入，`047f5394c7` 起）。也可以用 `ZWRT_BRANCH=<分支>` 或 `ZWRT_SRC=<本地源码树>` 指定源码；源码里没有 `zte_g100s-17n3` 设备时脚本会报错退出，不会构建成别的机型。
+- 默认从 `vhu231/ZWRT-Mod` 的 `next` 分支构建（G100 支持已合入）。也可以用 `ZWRT_BRANCH=<分支>` 或 `ZWRT_SRC=<本地源码树>` 指定源码；源码里没有 `zte_g100s-17n3` 设备时脚本会报错退出，不会构建成别的机型。
 - 其他选项（`BUILD_DIR`、`JOBS`、`SKIP_DEPS` 等）见 `scripts/wsl_build_common.sh` 开头的说明。
 - `scripts/remote/run_build_g100p.sh` 是维护者在自己的构建服务器上使用的脚本；同一次构建了 `full` 和 `transit` 时，它会接着运行 `scripts/make_zttl_kit.sh`。
 - **过渡镜像的硬性要求**（`wsl_build_g100p_transit.sh` 不满足就失败）：独立的 xz initrd（`CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE`、`CONFIG_TARGET_INITRAMFS_COMPRESSION_XZ`）、选中 `zte-g100-migrate`、`uboot-envtools`、`ubi-utils`、`nand-utils`，不含 LuCI、WireGuard、`zx-sec-ctl` 等；`.itb` 不超过 `0xf00000` 字节（超过就删掉产物并报错）；`scripts/check_transit_itb.py` 检查 FIT 结构、设备树、initrd 里工具齐全且权限 0755、`zwrt-nandblk` 是静态 aarch64 程序。
