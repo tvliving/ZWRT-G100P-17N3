@@ -1,6 +1,6 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`@NEWTAG@`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/@NEWTAG@)，和 Release 里是同一份文件；更新内容和升级步骤见 Release 说明。
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.23-facb2be91b`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b)，和 Release 里是同一份文件；更新内容和升级步骤见 Release 说明。
 
 > **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过。本仓库现在提供**免拆刷机套件 zttl**（原厂 → ZWRT，以及从完整备份刷回原厂），但套件和过渡镜像都**还没有在实机上跑过**；Lite 版、上行 XG-PON 也未实机验证，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
 
@@ -351,11 +351,11 @@ zwrt-g100-restore -s 192.168.1.100:8000
 
 ## 七、实机验证情况
 
-截至 2026-12-22，在一台 G100P-17N3（512 MiB，vid=10）上的结果。没有注明版本的项目是 `v2026.12.19` 前后的固件测的，之后的版本没有逐项重测：
+截至 2026-12-23，在一台 G100P-17N3（512 MiB，vid=10）上的结果。没有注明版本的项目是 `v2026.12.19` 前后的固件测的，之后的版本没有逐项重测：
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 当前版本 `@NEWTAG@`（Full） | @TESTED@ |
+| 当前版本 `v2026.12.23-facb2be91b`（Full） | **已验证**（2026-12-23）：保留配置升级（从本轮测试版）和不保留配置升级各一次成功，不保留配置时约 131 秒后能登录；从光猫自动入网；自检没有失败项。电脑到从光猫 1372–1419 Mbit/s；路由转发下行 1420、上行 949 Mbit/s；5G 手机下行 755、上行 489 Mbit/s，都走硬件。完整结果和已知风险见 [Release 说明](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b) |
 | 固件构建（Full / Lite / 过渡镜像） | 已构建；过渡镜像小于上限 `0xf00000`（15,728,640 字节），`scripts/check_transit_itb.py` 检查通过 |
 | 从 Heroicus v1.2.3（464 MiB）刷入（`sysupgrade -n`） | **已验证**；`-F -n`（FerroOS 3.x）未验证 |
 | 本固件 → 本固件保留配置升级（Full） | **已验证**，最近一次是 `v2026.12.22-689ef5ed57` → `v2026.12.22-9b4cc0b9ba` |
