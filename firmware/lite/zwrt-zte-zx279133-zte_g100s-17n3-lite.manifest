@@ -2,7 +2,7 @@
 6rd - 13
 apk-openssl - 3.0.5-r3
 autocore - 42
-base-files - 1964~7e5ef9ddf2
+base-files - 1~7e5ef9ddf2
 block-mount - 2026.05.23~16718b6e-r3
 busybox - 1.38.0-r2
 ca-bundle - 20260816-r2
@@ -207,7 +207,7 @@ logd - 2025.10.30~6f78fa49-r1
 luci - 26.355.55159~f912581
 luci-app-cpufreq - 26.355.55159~f912581
 luci-app-firewall - 26.355.55159~f912581
-luci-app-fwupdate - 26.348.15920~3f99e60
+luci-app-fwupdate - 26.356.84672~5320e02
 luci-app-package-manager - 26.355.55159~f912581
 luci-app-ttyd - 26.355.55159~f912581
 luci-app-usteer - 26.355.55159~f912581
@@ -219,13 +219,13 @@ luci-base - 26.355.55159~f912581
 luci-i18n-base-zh-cn - 26.355.55159~f912581
 luci-i18n-cpufreq-zh-cn - 26.355.55159~f912581
 luci-i18n-firewall-zh-cn - 26.355.55159~f912581
-luci-i18n-fwupdate-zh-cn - 26.333.35227~3055d17
+luci-i18n-fwupdate-zh-cn - 26.356.84672~5320e02
 luci-i18n-package-manager-zh-cn - 26.355.55159~f912581
 luci-i18n-ttyd-zh-cn - 26.355.55159~f912581
 luci-i18n-usteer-zh-cn - 26.355.55159~f912581
-luci-i18n-zmesh-zh-cn - 26.356.56959~d2a4d46
-luci-i18n-zte-pon-zh-cn - 26.355.79435~46a9376
-luci-i18n-zte-sqm-zh-cn - 26.356.16456~0317781
+luci-i18n-zmesh-zh-cn - 26.356.84672~5320e02
+luci-i18n-zte-pon-zh-cn - 26.356.84672~5320e02
+luci-i18n-zte-sqm-zh-cn - 26.356.84672~5320e02
 luci-lib-uqr - 26.355.55159~f912581
 luci-light - 26.355.55159~f912581
 luci-mod-admin-full - 26.355.55159~f912581
@@ -304,7 +304,7 @@ zmeshd-ir - 1.1.0-r31
 zram-swap - 32
 zte-client-limits - 3.0-r11
 zte-core - 3.0-r11
-zte-fttrd - 1.0.0-r44
+zte-fttrd - 1.0.0-r46
 zte-mcast-offload - 1.0.0-r1
 zte-pon-tools - 3.0-r51
 zte-wan-ports - 3.0-r11

@@ -6,7 +6,7 @@ autocore - 42
 automount - 12
 autosamba - 1-r15
 avahi-dbus-daemon - 0.9_rc5-r1
-base-files - 1964~7e5ef9ddf2
+base-files - 1~7e5ef9ddf2
 bash - 5.3-r5
 blkid - 2.41.5-r1
 block-mount - 2026.05.23~16718b6e-r3
@@ -293,9 +293,9 @@ luci-app-diskman - 0.2.13-r2
 luci-app-filetransfer - 1-r3
 luci-app-firewall - 26.355.55159~f912581
 luci-app-flowproxy - 2.0.0-r7
-luci-app-fwupdate - 26.348.15920~3f99e60
+luci-app-fwupdate - 26.356.84672~5320e02
 luci-app-lumen - 1.2.1-r9
-luci-app-openvpn-server - 3.0.1-r4
+luci-app-openvpn-server - 3.0.1-r5
 luci-app-package-manager - 26.355.55159~f912581
 luci-app-prism - 2.0.0-r22
 luci-app-ramfree - 26.355.55159~f912581
@@ -321,8 +321,8 @@ luci-i18n-cpufreq-zh-cn - 26.355.55159~f912581
 luci-i18n-ddns-zh-cn - 26.355.55159~f912581
 luci-i18n-diskman-zh-cn - 26.355.55159~f912581
 luci-i18n-firewall-zh-cn - 26.355.55159~f912581
-luci-i18n-flowproxy-zh-cn - 26.351.18534~291d625
-luci-i18n-fwupdate-zh-cn - 26.333.35227~3055d17
+luci-i18n-flowproxy-zh-cn - 26.356.84672~5320e02
+luci-i18n-fwupdate-zh-cn - 26.356.84672~5320e02
 luci-i18n-openvpn-server-zh-cn - 26.355.55159~f912581
 luci-i18n-package-manager-zh-cn - 26.355.55159~f912581
 luci-i18n-ramfree-zh-cn - 26.355.55159~f912581
@@ -333,10 +333,10 @@ luci-i18n-usteer-zh-cn - 26.355.55159~f912581
 luci-i18n-vlmcsd-zh-cn - 26.355.55159~f912581
 luci-i18n-vsftpd-zh-cn - 26.355.55159~f912581
 luci-i18n-wol-zh-cn - 26.355.55159~f912581
-luci-i18n-zmesh-zh-cn - 26.356.56959~d2a4d46
-luci-i18n-zte-iptv-zh-cn - 26.333.35227~3055d17
-luci-i18n-zte-pon-zh-cn - 26.355.79435~46a9376
-luci-i18n-zte-sqm-zh-cn - 26.356.16456~0317781
+luci-i18n-zmesh-zh-cn - 26.356.84672~5320e02
+luci-i18n-zte-iptv-zh-cn - 26.356.84672~5320e02
+luci-i18n-zte-pon-zh-cn - 26.356.84672~5320e02
+luci-i18n-zte-sqm-zh-cn - 26.356.84672~5320e02
 luci-lib-base - 26.355.55159~f912581
 luci-lib-fs - 1.0-r1
 luci-lib-ip - 26.355.55159~f912581
@@ -446,7 +446,7 @@ zram-swap - 32
 zte-audit - 1.0.0-r7
 zte-client-limits - 3.0-r11
 zte-core - 3.0-r11
-zte-fttrd - 1.0.0-r44
+zte-fttrd - 1.0.0-r46
 zte-iptv-msd - 1.0.0-r7
 zte-iptv-omcproxy - 1.0.0-r6
 zte-mcast-offload - 1.0.0-r1

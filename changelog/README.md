@@ -4,6 +4,7 @@
 
 | 更新日志 | 固件 |
 | :--- | :--- |
+| [v2026.12.23-5320e025e0](v2026.12.23-5320e025e0.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-5320e025e0) |
 | [v2026.12.23-289535d904](v2026.12.23-289535d904.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-289535d904) |
 | [v2026.12.23-facb2be91b](v2026.12.23-facb2be91b.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.23-facb2be91b) |
 | [v2026.12.22-9b4cc0b9ba](v2026.12.22-9b4cc0b9ba.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.22-9b4cc0b9ba) |
