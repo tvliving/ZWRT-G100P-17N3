@@ -80,6 +80,7 @@ build_transit() {
 CONFIG_TARGET_ROOTFS_INITRAMFS=y
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
+# CONFIG_USE_APK is not set
 EOF
   # Same order as the G7615AV5 transit build: defconfig, then the missing-macros reset
   make defconfig

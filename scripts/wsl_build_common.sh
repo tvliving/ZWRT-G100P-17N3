@@ -311,6 +311,20 @@ s = s.replace("FILES:=$(if $(K618),,$(LINUX_DIR)/fs/netfs/netfs.ko)", "FILES:=$(
 s = s.replace("AUTOLOAD:=$(if $(K618),,$(call AutoLoad,28,netfs))", "AUTOLOAD:=$(call AutoLoad,28,netfs)")
 p.write_text(s)
 PYFS
+
+  echo "[*] Enforcing IPK (opkg) as the mandatory package format"
+  python3 - <<'PYAPK'
+import re
+from pathlib import Path
+p = Path("config/Config-build.in")
+s = p.read_text()
+new, n = re.subn(
+    r'(config USE_APK\b.*?\bdefault )y',
+    r'\1n', s, count=1, flags=re.S)
+if n != 1:
+    raise SystemExit("[ERROR] config USE_APK default not found; cannot enforce IPK")
+p.write_text(new)
+PYAPK
 }
 
 # Merge one or more overlay directories of this repo into the rootfs overlay (files/).
@@ -343,13 +357,16 @@ zwrt_make_image() {
   # ZWRT-Mod trees), so a tree that just gained the G100 recipe would not offer it.
   rm -f tmp/info/.targetinfo-zte tmp/info/.files-targetinfo* tmp/.targetinfo
   make defconfig
+  if grep -qx 'CONFIG_USE_APK=y' .config; then
+    zwrt_die "CONFIG_USE_APK=y detected; this repository enforces IPK (opkg), not APK"
+  fi
   zwrt_check_device_config
   zwrt_clean_device_images
   # Full and Lite have different kernel configs, so the kernel package hash differs.
-  # A kmod .apk left from the other edition (or another board) is not repackaged
-  # when its stamp looks current, and apk then refuses it ("breaks: kmod-...").
-  # Remove the target kmod packages so each build repackages them.
-  rm -f bin/targets/zte/zx279133/packages/kmod-*.apk
+  # A stale kmod package left from the other edition (or another board) is not
+  # repackaged when its stamp looks current, and the package manager then refuses
+  # it. Remove the target kmod packages so each build repackages them.
+  rm -f bin/targets/zte/zx279133/packages/kmod-*.apk bin/targets/zte/zx279133/packages/kmod-*.ipk
 
   echo "[*] Downloading sources & building (-j$JOBS)"
   make download -j"$JOBS"

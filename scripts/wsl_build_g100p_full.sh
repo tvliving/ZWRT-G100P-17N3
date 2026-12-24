@@ -76,7 +76,8 @@ WBEOF
   rm -rf feeds/luci/applications/luci-app-openvpn-server
   cp -a "$ovpn_luci_cache/applications/luci-app-openvpn-server" feeds/luci/applications/luci-app-openvpn-server
   chmod -R a+rX,go-w feeds/luci/applications/luci-app-openvpn-server
-  rm -f bin/packages/*/luci/luci-app-openvpn-server*.apk bin/packages/*/luci/luci-i18n-openvpn-server*.apk
+  rm -f bin/packages/*/luci/luci-app-openvpn-server*.apk bin/packages/*/luci/luci-app-openvpn-server*.ipk \
+        bin/packages/*/luci/luci-i18n-openvpn-server*.apk bin/packages/*/luci/luci-i18n-openvpn-server*.ipk
   rm -rf build_dir/target-*/luci-app-openvpn-server*
 
   ./scripts/feeds update -i luci
@@ -95,6 +96,7 @@ WBEOF
 CONFIG_TARGET_SQUASHFS_BLOCK_SIZE=1024
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
+# CONFIG_USE_APK is not set
 CONFIG_LUCI_LANG_zh_Hans=y
 
 # Theme & storage/NAS/sharing LuCI apps (Argon default; WinBox bundled as non-default theme)
