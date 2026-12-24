@@ -7,7 +7,8 @@ name: Build ZWRT G100P-17N3 (manual, optional)
 # disable this workflow in the Actions tab if it is not wanted.
 #
 # The steps call the same scripts as a local build (scripts/wsl_build_g100p_*.sh), so the
-# package lists live in one place.
+# package lists live in one place. Full and Lite editions ship the Argon theme (default)
+# and the iStore market; the RAM transit image stays minimal.
 
 on:
   workflow_dispatch:
@@ -28,6 +29,10 @@ on:
       build_transit:
         description: 'Build the RAM transit initramfs (zte_g100s-17n3-migrate)'
         default: false
+        type: boolean
+      with_istore:
+        description: 'Inject iStore market into Full/Lite editions (Argon theme is always enabled)'
+        default: true
         type: boolean
 
 permissions:
@@ -129,6 +134,8 @@ jobs:
 
       - name: Build Full edition
         if: ${{ inputs.build_full }}
+        env:
+          ZWRT_WITH_ISTORE: ${{ inputs.with_istore }}
         run: |
           cd zwrt
           cp feeds.conf.orig feeds.conf.default
@@ -136,6 +143,8 @@ jobs:
 
       - name: Build Lite edition
         if: ${{ inputs.build_lite }}
+        env:
+          ZWRT_WITH_ISTORE: ${{ inputs.with_istore }}
         run: |
           cd zwrt
           cp feeds.conf.orig feeds.conf.default

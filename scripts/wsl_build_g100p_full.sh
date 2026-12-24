@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build ZWRT for ZTE G100P-17N3 (512 MiB NAND) from source: Full edition (FTTR master,
-# no iStore). Same package set as the ZWRT-G7615AV5 Full edition; only the device differs.
+# Argon theme + iStore market). Same package set as the ZWRT-G7615AV5 Full edition;
+# only the device differs.
 # Only sysupgrade.bin is built; the RAM transit image comes from wsl_build_g100p_transit.sh.
 #
 # Usage (PowerShell, in the folder where you cloned this repo):
@@ -59,7 +60,7 @@ WBEOF
   echo "[*] Staging custom rootfs overlay (files/ + files-full/: tuning, FTTR master on by default)"
   zwrt_stage_overlay files files-full
 
-  echo "[*] Adding extension feed for luci-app-filetransfer & luci-app-argon-config (no iStore feed)"
+  echo "[*] Adding extension feed for luci-app-filetransfer & luci-app-argon-config"
   zwrt_add_third_feed
   echo "[*] Updating & installing feeds"
   ./scripts/feeds update -a
@@ -81,7 +82,12 @@ WBEOF
   ./scripts/feeds update -i luci
   ./scripts/feeds install -a
 
-  echo "[*] Configuring ${ZWRT_DEVICE} Full (no iStore, 1 MiB SquashFS block size)"
+  if [ "${ZWRT_WITH_ISTORE:-1}" = "1" ]; then
+    echo "[*] Injecting iStore market (kiddin9/op-packages) & Argon default theme"
+    bash "$REPO_DIR/scripts/zwrt_argon_istore.sh" "$BUILD_DIR"
+  fi
+
+  echo "[*] Configuring ${ZWRT_DEVICE} Full (Argon + iStore, 1 MiB SquashFS block size)"
   zwrt_device_config > .config
   cat >> .config <<'EOF'
 # Transit initramfs.itb is built separately by wsl_build_g100p_transit.sh
@@ -89,8 +95,9 @@ WBEOF
 CONFIG_TARGET_SQUASHFS_BLOCK_SIZE=1024
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
+CONFIG_LUCI_LANG_zh_Hans=y
 
-# Theme & storage/NAS/sharing LuCI apps (no iStore; WinBox bundled as non-default theme)
+# Theme & storage/NAS/sharing LuCI apps (Argon default; WinBox bundled as non-default theme)
 CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-app-argon-config=y
 CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y
@@ -182,6 +189,15 @@ CONFIG_PACKAGE_nano=y
 CONFIG_PACKAGE_lsblk=y
 CONFIG_PACKAGE_blkid=y
 EOF
+  if [ "${ZWRT_WITH_ISTORE:-1}" = "1" ]; then
+    cat >> .config <<'ISTORE'
+# iStore market (vendored from kiddin9/op-packages by scripts/zwrt_argon_istore.sh)
+CONFIG_PACKAGE_luci-app-store=y
+CONFIG_PACKAGE_taskd=y
+CONFIG_PACKAGE_luci-lib-taskd=y
+CONFIG_PACKAGE_luci-lib-xterm=y
+ISTORE
+  fi
   zwrt_make_image
 }
 

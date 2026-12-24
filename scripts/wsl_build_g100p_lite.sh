@@ -24,18 +24,29 @@ build_lite() {
   zwrt_stage_overlay files files-lite
   rm -rf "$BUILD_DIR/files/www/luci-static/resources/winbox"
 
+  echo "[*] Adding extension feed for luci-theme-argon / luci-app-argon-config"
+  zwrt_add_third_feed
   echo "[*] Updating & installing feeds"
   ./scripts/feeds update -a
   ./scripts/feeds install -a
 
-  echo "[*] Configuring ${ZWRT_DEVICE} Lite (1 MiB SquashFS block size)"
+  if [ "${ZWRT_WITH_ISTORE:-1}" = "1" ]; then
+    echo "[*] Injecting iStore market (kiddin9/op-packages) & Argon default theme"
+    bash "$REPO_DIR/scripts/zwrt_argon_istore.sh" "$BUILD_DIR"
+  fi
+
+  echo "[*] Configuring ${ZWRT_DEVICE} Lite (Argon + iStore, 1 MiB SquashFS block size)"
   zwrt_device_config > .config
   cat >> .config <<'EOC'
 # CONFIG_TARGET_ROOTFS_INITRAMFS is not set
 CONFIG_TARGET_SQUASHFS_BLOCK_SIZE=1024
 CONFIG_DEVEL=y
 CONFIG_CCACHE=y
+CONFIG_LUCI_LANG_zh_Hans=y
 
+CONFIG_PACKAGE_luci-theme-argon=y
+CONFIG_PACKAGE_luci-app-argon-config=y
+CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y
 CONFIG_PACKAGE_luci-app-fwupdate=y
 CONFIG_PACKAGE_luci-app-ttyd=y
 CONFIG_PACKAGE_luci-i18n-ttyd-zh-cn=y
@@ -48,6 +59,15 @@ CONFIG_PACKAGE_curl=y
 CONFIG_PACKAGE_htop=y
 CONFIG_PACKAGE_openssh-sftp-server=y
 EOC
+  if [ "${ZWRT_WITH_ISTORE:-1}" = "1" ]; then
+    cat >> .config <<'ISTORE'
+# iStore market (vendored from kiddin9/op-packages by scripts/zwrt_argon_istore.sh)
+CONFIG_PACKAGE_luci-app-store=y
+CONFIG_PACKAGE_taskd=y
+CONFIG_PACKAGE_luci-lib-taskd=y
+CONFIG_PACKAGE_luci-lib-xterm=y
+ISTORE
+  fi
   zwrt_make_image
 }
 
