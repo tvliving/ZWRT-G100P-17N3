@@ -1,6 +1,6 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
-基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.24-f5ac04dff9`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.24-f5ac04dff9)，和 Release 里是同一份文件；更新内容和升级步骤见[更新日志](changelog/v2026.12.24-f5ac04dff9.md)，所有版本的日志在 [`changelog/`](changelog)。
+基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.24-d860a923c6`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.24-d860a923c6)，和 Release 里是同一份文件；更新内容和升级步骤见[更新日志](changelog/v2026.12.24-d860a923c6.md)，所有版本的日志在 [`changelog/`](changelog)。
 
 > **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过。本仓库现在提供**免拆刷机套件 zttl**（原厂 → ZWRT，以及从完整备份刷回原厂），但套件和过渡镜像都**还没有在实机上跑过**；Lite 版、上行 XG-PON 也未实机验证，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
 
@@ -355,7 +355,7 @@ zwrt-g100-restore -s 192.168.1.100:8000
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 当前版本 `v2026.12.24-f5ac04dff9`（Full） | **已抽查**（2026-12-24）：保留配置升级成功，从光猫重新上线，误码 0，自检没有失败项；主光猫和从光猫之间 1480 / 1141 Mbit/s；手机连 5G 下行 669–783、上行 541–614 Mbit/s；下载途中手动触发 Wi-Fi 固件复位 3 次都没有断流，重载驱动后速度正常。其余项目没有重测 |
+| 当前版本 `v2026.12.24-d860a923c6`（Full） | **已抽查**（2026-12-24）：保留配置升级成功，从光猫重新上线，误码 0，自检没有失败项；在主光猫上改从光猫的信道、频宽、功率和开关都实际生效；单独改 2.4G 功率不再带动 5G；主光猫和从光猫之间 1308 / 1097 Mbit/s。其余项目没有重测 |
 | 更早的 `v2026.12.23-289535d904`（Full） | **已抽查**（2026-12-23）：从上一版保留配置升级成功，配置不变，从光猫重新上线，自检没有失败项；硬件转发 IPv6 UDP 不再丢校验和为 `0xFFFF` 的包。其余项目没有重测 |
 | 更早的 `v2026.12.23-facb2be91b`（Full） | **已验证**（2026-12-23）：保留配置升级（从本轮测试版）和不保留配置升级各一次成功，不保留配置时约 131 秒后能登录；从光猫自动入网；自检没有失败项。电脑到从光猫 1372–1419 Mbit/s；路由转发下行 1420、上行 949 Mbit/s；5G 手机下行 755、上行 489 Mbit/s，都走硬件。完整结果和已知风险见[更新日志](changelog/v2026.12.23-facb2be91b.md) |
 | 固件构建（Full / Lite / 过渡镜像） | 已构建；过渡镜像小于上限 `0xf00000`（15,728,640 字节），`scripts/check_transit_itb.py` 检查通过 |
