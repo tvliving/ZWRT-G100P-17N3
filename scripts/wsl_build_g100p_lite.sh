@@ -45,8 +45,9 @@ CONFIG_CCACHE=y
 # CONFIG_USE_APK is not set
 CONFIG_LUCI_LANG_zh_Hans=y
 
+# luci-theme-argon 3.1.4 provides luCI Argon config page + rpcd ACL itself;
+# the legacy third-feed luci-app-argon-config clashes with it and must stay off.
 CONFIG_PACKAGE_luci-theme-argon=y
-CONFIG_PACKAGE_luci-app-argon-config=y
 CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y
 CONFIG_PACKAGE_luci-app-fwupdate=y
 CONFIG_PACKAGE_luci-app-ttyd=y
