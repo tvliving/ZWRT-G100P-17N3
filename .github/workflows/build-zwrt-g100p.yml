@@ -36,7 +36,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-zwrt-g100p
@@ -172,3 +172,36 @@ jobs:
           path: toolkit/firmware/
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          D=zwrt-zte-zx279133-zte_g100s-17n3
+          mkdir -p release_assets
+          if [ -f "toolkit/firmware/${D}-squashfs-sysupgrade.bin" ]; then
+            cp -v "toolkit/firmware/${D}-squashfs-sysupgrade.bin" release_assets/zwrt-g100p-full-squashfs-sysupgrade.bin
+            cp -v "toolkit/firmware/${D}.manifest" release_assets/zwrt-g100p-full.manifest
+            cp -v "toolkit/firmware/sha256sums" release_assets/SHA256SUMS-full.txt
+          fi
+          if [ -f "toolkit/firmware/lite/${D}-lite-squashfs-sysupgrade.bin" ]; then
+            cp -v "toolkit/firmware/lite/${D}-lite-squashfs-sysupgrade.bin" release_assets/zwrt-g100p-lite-squashfs-sysupgrade.bin
+            cp -v "toolkit/firmware/lite/${D}-lite.manifest" release_assets/zwrt-g100p-lite.manifest
+            cp -v "toolkit/firmware/lite/sha256sums" release_assets/SHA256SUMS-lite.txt
+          fi
+          if [ -f "toolkit/firmware/${D}-migrate-initramfs.itb" ]; then
+            cp -v "toolkit/firmware/${D}-migrate-initramfs.itb" release_assets/zwrt-g100p-transit-initramfs.itb
+          fi
+          ls -lh release_assets/
+          [ -n "$(find release_assets -name '*.bin' -o -name '*.itb')" ] || { echo "::error::No firmware image to publish"; exit 1; }
+          DATE="$(date +%Y%m%d)"
+          TAG="ZWRT-G100P-17N3-${DATE}-r${GITHUB_RUN_NUMBER}"
+          NOTES="ZWRT G100P-17N3 (Full + Lite) — Argon theme + iStore market
+          - 上游：vhu231/ZWRT-Mod@${UPSTREAM_SHA}
+          - 主题：Argon（默认）+ 简体中文
+          - 软件中心：iStore（luci-app-store + taskd）
+          - 运行：https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "$TAG" --target "$GITHUB_SHA" --notes "$NOTES"
+          gh release upload "$TAG" release_assets/* --clobber
+          gh release view "$TAG" --json url,assets --jq '.url + "  assets=" + (.assets|length|tostring)'
