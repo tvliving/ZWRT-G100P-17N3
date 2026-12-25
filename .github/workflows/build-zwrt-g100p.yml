@@ -175,7 +175,7 @@ jobs:
 
       - name: Publish Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
           D=zwrt-zte-zx279133-zte_g100s-17n3
           mkdir -p release_assets
