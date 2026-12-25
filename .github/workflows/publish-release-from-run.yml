@@ -30,7 +30,7 @@ jobs:
 
       - name: Publish Release
         run: |
-          RN="$(gh run view "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" --json runNumber --jq .runNumber)"
+          RN="$(gh run view "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" --json number --jq .number)"
           SHA="$(gh run view "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha)"
           D=zwrt-zte-zx279133-zte_g100s-17n3
           FULL="$(find dl_artifacts -type f -name "${D}-squashfs-sysupgrade.bin" | head -n1)"
