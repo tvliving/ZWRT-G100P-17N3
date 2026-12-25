@@ -1,0 +1,64 @@
+name: Publish Release from existing run (no rebuild)
+
+# Publishes the Full/Lite firmware already built by a successful Actions run,
+# without recompiling.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Actions run ID containing firmware artifacts'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download artifacts from source run
+        run: |
+          gh run download "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" -D dl_artifacts
+          find dl_artifacts -type f -printf '%P  %s bytes\n'
+
+      - name: Publish Release
+        run: |
+          RN="$(gh run view "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" --json runNumber --jq .runNumber)"
+          SHA="$(gh run view "$SOURCE_RUN" -R "$GITHUB_REPOSITORY" --json headSha --jq .headSha)"
+          D=zwrt-zte-zx279133-zte_g100s-17n3
+          FULL="$(find dl_artifacts -type f -name "${D}-squashfs-sysupgrade.bin" | head -n1)"
+          LITE="$(find dl_artifacts -type f -name "${D}-lite-squashfs-sysupgrade.bin" | head -n1)"
+          [ -n "$FULL" ] || { echo "::error::Full firmware not found in run $SOURCE_RUN"; exit 1; }
+          mkdir -p release_assets
+          cp -v "$FULL" release_assets/zwrt-g100p-full-squashfs-sysupgrade.bin
+          FM="${FULL%-squashfs-sysupgrade.bin}.manifest"
+          [ -f "$FM" ] && cp -v "$FM" release_assets/zwrt-g100p-full.manifest
+          SU="$(dirname "$FULL")/sha256sums"
+          [ -f "$SU" ] && cp -v "$SU" release_assets/SHA256SUMS-full.txt
+          if [ -n "$LITE" ]; then
+            cp -v "$LITE" release_assets/zwrt-g100p-lite-squashfs-sysupgrade.bin
+            LM="${LITE%-lite-squashfs-sysupgrade.bin}.manifest"
+            [ -f "$LM" ] && cp -v "$LM" release_assets/zwrt-g100p-lite.manifest
+            LS="$(dirname "$LITE")/sha256sums"
+            [ -f "$LS" ] && cp -v "$LS" release_assets/SHA256SUMS-lite.txt
+          fi
+          TRANSIT="$(find dl_artifacts -type f -name "${D}-migrate-initramfs.itb" | head -n1)"
+          [ -z "$TRANSIT" ] || cp -v "$TRANSIT" release_assets/zwrt-g100p-transit-initramfs.itb
+          ls -lh release_assets/
+          DATE="$(date +%Y%m%d)"
+          TAG="ZWRT-G100P-17N3-${DATE}-r${RN}"
+          NOTES="ZWRT G100P-17N3 (Full + Lite) — Argon theme + iStore market
+          - 主题：Argon（默认）+ 简体中文
+          - 软件中心：iStore（luci-app-store + taskd）
+          - 源运行：https://github.com/${GITHUB_REPOSITORY}/actions/runs/${SOURCE_RUN}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "$TAG" --target "$SHA" --notes "$NOTES"
+          gh release upload "$TAG" release_assets/* --clobber
+          gh release view "$TAG" --json url,assets --jq '.url + "  assets=" + (.assets|length|tostring)'
