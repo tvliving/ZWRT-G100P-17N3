@@ -44,7 +44,7 @@ jobs:
           [ -f "$SU" ] && cp -v "$SU" release_assets/SHA256SUMS-full.txt
           if [ -n "$LITE" ]; then
             cp -v "$LITE" release_assets/zwrt-g100p-lite-squashfs-sysupgrade.bin
-            LM="${LITE%-lite-squashfs-sysupgrade.bin}.manifest"
+            LM="$(dirname "$LITE")/$(basename "$LITE" -squashfs-sysupgrade.bin).manifest"
             [ -f "$LM" ] && cp -v "$LM" release_assets/zwrt-g100p-lite.manifest
             LS="$(dirname "$LITE")/sha256sums"
             [ -f "$LS" ] && cp -v "$LS" release_assets/SHA256SUMS-lite.txt
