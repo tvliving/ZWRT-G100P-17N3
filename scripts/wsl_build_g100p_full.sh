@@ -100,8 +100,10 @@ CONFIG_CCACHE=y
 CONFIG_LUCI_LANG_zh_Hans=y
 
 # Theme & storage/NAS/sharing LuCI apps (Argon default; WinBox bundled as non-default theme)
+# luci-theme-argon 3.1.4 already PKG_PROVIDES:=luci-app-argon-config and ships its
+# rpcd ACL / config page; do NOT also enable the legacy third-feed luci-app-argon-config
+# or opkg fails with check_data_file_clashes on luci-app-argon-config.json.
 CONFIG_PACKAGE_luci-theme-argon=y
-CONFIG_PACKAGE_luci-app-argon-config=y
 CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y
 CONFIG_PACKAGE_luci-theme-winbox=y
 CONFIG_PACKAGE_luci-theme-winbox-legacy=y
