@@ -343,7 +343,9 @@ zwrt_stage_overlay() {  # $@ = directories below REPO_DIR, later ones win
   fi
 }
 
-# Add the feed with luci-app-filetransfer / luci-app-argon-config.
+# Add the feed with luci-app-filetransfer / luci-app-cifs-mount / luci-app-vlmcsd.
+# (Argon config is provided by feeds/luci/themes/luci-theme-argon 3.1.4; the old
+#  third-feed luci-app-argon-config clashes with it and must not be installed.)
 zwrt_add_third_feed() {
   if ! grep -q '^src-git third ' feeds.conf.default; then
     echo 'src-git third https://github.com/jjm2473/openwrt-third.git;main' >> feeds.conf.default
