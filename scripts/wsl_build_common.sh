@@ -294,12 +294,9 @@ zwrt_clean_device_images() {
   rm -f $d/$p-squashfs-sysupgrade.bin $d/$p.manifest $d/$p-initramfs*.itb
 }
 
-# Upstream CVE updates and packaging fixes. Our own source changes (FTTR master/slave and
+# Packaging fixes. Security updates and our own source changes (FTTR master/slave and
 # the rest) are part of vhu231/ZWRT-Mod, so nothing is patched in for them here.
 zwrt_patch_tree() {
-  echo "[*] Applying upstream CVE package updates (busybox 1.38.0, dropbear >=2026.94, procd 2026-06-17, ppp 2.5.3, ethtool 7.1)"
-  bash "$REPO_DIR/scripts/apply_upstream_cve_updates.sh" "$BUILD_DIR"
-
   echo "[*] Ensuring Linux 7.3.x kmod-fs-netfs / kmod-fs-cifs packaging"
   python3 - <<'PYFS'
 from pathlib import Path
@@ -343,6 +340,7 @@ zwrt_make_image() {
   # ZWRT-Mod trees), so a tree that just gained the G100 recipe would not offer it.
   rm -f tmp/info/.targetinfo-zte tmp/info/.files-targetinfo* tmp/.targetinfo
   make defconfig
+  zwrt_security_check
   zwrt_check_device_config
   zwrt_clean_device_images
   # Full and Lite have different kernel configs, so the kernel package hash differs.
@@ -391,6 +389,16 @@ zwrt_finish_collect() {  # $1 = subdir (or . for flat firmware/)
     chown --reference="$REPO_DIR" "$out" "$out"/* 2>/dev/null || true
   fi
   ls -lh "$out"
+}
+
+# Known holes in the selected packages and in the kernel stop the build (Alpine and Debian
+# data, kernel.org). ZWRT_SECURITY_CHECK=warn only prints them.
+zwrt_security_check() {
+  if [ -f "$BUILD_DIR/scripts/zwrt-security-check.py" ]; then
+    (cd "$BUILD_DIR" && python3 scripts/zwrt-security-check.py --report tmp/security-check.txt)
+  else
+    echo "[!] This ZWRT source has no security check; use a newer vhu231/ZWRT-Mod" >&2
+  fi
 }
 
 # Common entry point: zwrt_main <log name> <builder function> <collect function>
