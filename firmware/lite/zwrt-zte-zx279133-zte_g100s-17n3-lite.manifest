@@ -2,7 +2,7 @@
 6rd - 13
 apk-openssl - 3.0.10-r1
 autocore - 42
-base-files - 2~c5764c3e84
+base-files - 2~770b9f0ccf
 block-mount - 2026.05.23~16718b6e-r4
 busybox - 1.38.0-r9
 ca-bundle - 20261130-r1
@@ -106,10 +106,10 @@ kmod-macsec - 7.3.11-r1
 kmod-macvlan - 7.3.11-r1
 kmod-mdio-netlink - 7.3.11.1.3.1-r2
 kmod-mppe - 7.3.11-r1
-kmod-mt76-connac - 7.3.11.2026.09.01~be5ce791-r44
-kmod-mt76-core - 7.3.11.2026.09.01~be5ce791-r44
-kmod-mt7990-firmware - 7.3.11.2026.09.01~be5ce791-r44
-kmod-mt7996e - 7.3.11.2026.09.01~be5ce791-r44
+kmod-mt76-connac - 7.3.11.2026.09.01~be5ce791-r45
+kmod-mt76-core - 7.3.11.2026.09.01~be5ce791-r45
+kmod-mt7990-firmware - 7.3.11.2026.09.01~be5ce791-r45
+kmod-mt7996e - 7.3.11.2026.09.01~be5ce791-r45
 kmod-nf-conncount - 7.3.11-r1
 kmod-nf-conntrack - 7.3.11-r1
 kmod-nf-conntrack-netlink - 7.3.11-r1
@@ -297,7 +297,7 @@ wireless-regdb - 2026.09.03-r1
 wpad-openssl - 2025.08.26~ca266cc2-r16
 xfrm - 5
 zlib - 1.4-r1
-zmesh-agent - 1.2.0-r25
+zmesh-agent - 1.2.0-r26
 zmesh-backhaul - 1.0.0-r4
 zmesh-ctl - 1.1.0-r49
 zmeshd - 1.1.0-r49
