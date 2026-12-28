@@ -72,6 +72,8 @@ build_transit() {
 
   echo "[*] Updating & installing feeds"
   ./scripts/feeds update -a
+  # Links of an older run would shadow the packages that moved into the core tree
+  rm -rf package/feeds
   ./scripts/feeds install -a
 
   echo "[*] Configuring ${ZWRT_DEVICE} transit initramfs (separate initrd FIT)"
@@ -84,6 +86,7 @@ CONFIG_CCACHE=y
 EOF
   # Same order as the G7615AV5 transit build: defconfig, then the missing-macros reset
   make defconfig
+  zwrt_security_check
   zwrt_check_device_config
   check_transit_config
   make tools/missing-macros/clean

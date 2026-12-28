@@ -60,8 +60,8 @@ done
 for f in head status diff.patch config; do
 	[ -f "$K/orig/$f" ] || { echo "missing $K/orig/$f (saved tree state)"; exit 2; }
 done
-# The build user reads the repo (overlay files, CVE script) and the bundle through runuser
-runuser -u zwrt -- test -r "$REPO_DIR/scripts/apply_upstream_cve_updates.sh" ||
+# The build user reads the repo (overlay files, scripts) and the bundle through runuser
+runuser -u zwrt -- test -r "$REPO_DIR/scripts/wsl_build_common.sh" ||
 	{ echo "$REPO_DIR is not readable by user zwrt"; exit 2; }
 runuser -u zwrt -- test -r "$BUNDLE" || { echo "$BUNDLE is not readable by user zwrt"; exit 2; }
 

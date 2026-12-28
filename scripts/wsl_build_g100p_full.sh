@@ -81,6 +81,8 @@ WBEOF
   rm -rf build_dir/target-*/luci-app-openvpn-server*
 
   ./scripts/feeds update -i luci
+  # Links of an older run would shadow the packages that moved into the core tree
+  rm -rf package/feeds
   ./scripts/feeds install -a
 
   if [ "${ZWRT_WITH_ISTORE:-1}" = "1" ]; then

@@ -28,6 +28,8 @@ build_lite() {
   zwrt_add_third_feed
   echo "[*] Updating & installing feeds"
   ./scripts/feeds update -a
+  # Links of an older run would shadow the packages that moved into the core tree
+  rm -rf package/feeds
   ./scripts/feeds install -a
 
   if [ "${ZWRT_WITH_ISTORE:-1}" = "1" ]; then
