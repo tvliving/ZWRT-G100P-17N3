@@ -4,6 +4,10 @@
 
 | 更新日志 | 固件 |
 | :--- | :--- |
+| [v2026.12.30-a104c1a9a0](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-a104c1a9a0.md)（测试版） | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.30-a104c1a9a0) |
+| [v2026.12.30-bc1b029432](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-bc1b029432.md)（测试版） | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.30-bc1b029432) |
+| [v2026.12.30-be86e0b9d7](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-be86e0b9d7.md)（测试版） | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.30-be86e0b9d7) |
+| [v2026.12.30-c6aaa8b43c](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-c6aaa8b43c.md)（测试版） | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.30-c6aaa8b43c) |
 | [v2026.12.29-2d7fe85ee1](v2026.12.29-2d7fe85ee1.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.29-2d7fe85ee1) |
 | [v2026.12.28-ae92444587](v2026.12.28-ae92444587.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.28-ae92444587) |
 | [v2026.12.28-9ec01a2c8a](v2026.12.28-9ec01a2c8a.md) | [下载](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.28-9ec01a2c8a) |
