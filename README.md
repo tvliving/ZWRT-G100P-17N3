@@ -1,6 +1,6 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
-> **[12 月 31 日 21:14 NNP 测试版](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2026.12.31-2114-40b7623a83)** 修正 ZMesh 分组下发、从机禁用设置和 APK 升级脚本重复问题，仅适用于 512 MiB 单系统 UBI 464 MiB 的 G100P-17N3 Full（兼容版本 2.0，不含 G100S、NoWiFi 和 256 MiB 版）。详见[本版实测、文件校验和已知限制](changelog/nnp-2026.12.31-2114-40b7623a83.md)。此版使用 NNP，仓库 `firmware/` 和下方旧版安装、互刷说明仅适用于 ZFP。请勿据此对 NNP 强刷或跨架构直接 OTA。 [上一版 561c8e6f99 的发布记录](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2026.12.31-1828-561c8e6f99)。
+> **[12 月 31 日 22:48 NNP 测试版](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2026.12.31-2248-604aecc728)** 修正 ZMesh 邻居能力位、漫游候选优先级与请求重试。仅适用于 512 MiB 单系统 UBI 464 MiB 的 G100P-17N3 Full（兼容版本 2.0，不含 G100S、NoWiFi 和 256 MiB 版）。详见[本版实测、文件校验和已知限制](changelog/nnp-2026.12.31-2248-604aecc728.md)。此版使用 NNP，仓库 `firmware/` 和下方旧版安装、互刷说明仅适用于 ZFP。请勿据此对 NNP 强刷或跨架构直接 OTA。 [上一版 40b7623a83 的发布记录](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2026.12.31-2114-40b7623a83)。
 
 基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.29-2d7fe85ee1`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.29-2d7fe85ee1)，和 Release 里是同一份文件；更新内容和升级步骤见[更新日志](changelog/v2026.12.29-2d7fe85ee1.md)，所有版本的日志在 [`changelog/`](changelog)。
 
