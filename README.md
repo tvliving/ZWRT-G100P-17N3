@@ -1,8 +1,10 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
+> **[12 月 31 日 NNP 测试版](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2026.12.31-1828-561c8e6f99)** 本次仅发布 512 MiB 单系统 UBI 464 MiB 的 G100P-17N3 Full（兼容版本 2.0，不含 G100S、NoWiFi 和 256 MiB 版）。详见[本版实测、文件校验和已知限制](changelog/nnp-2026.12.31-1828-561c8e6f99.md)。此版使用 NNP，仓库 `firmware/` 和下方旧版安装、互刷说明仅适用于 ZFP。请勿据此对 NNP 强刷或跨架构直接 OTA。
+
 基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.29-2d7fe85ee1`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.29-2d7fe85ee1)，和 Release 里是同一份文件；更新内容和升级步骤见[更新日志](changelog/v2026.12.29-2d7fe85ee1.md)，所有版本的日志在 [`changelog/`](changelog)。
 
-> **12 月 30 日测试版**　[v2026.12.30-b7d4bcac3d](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.30-b7d4bcac3d) 修复了 FT-SAE 切换后自定义设置丢失、Wi-Fi 覆盖图空白等问题。默认仍走有线回程。仅限已安装 ZWRT 的 512 MiB 机型，需使用 464 MiB 单系统 UBI（兼容版本 2.0）。请勿用于 256 MiB 机型。G100P Full 通过验包，G100P Lite 和 G100S 未上机。本次未刷写，详见[本版验包和复测步骤](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-b7d4bcac3d.md)及[上一版升级实测](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-a104c1a9a0.md)。使用外接硬盘时，升级前请先查看[中文文件名兼容说明](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-be86e0b9d7.md)。
+> **12 月 30 日 ZFP 测试版**　[v2026.12.30-b7d4bcac3d](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.30-b7d4bcac3d) 修复了 FT-SAE 切换后自定义设置丢失、Wi-Fi 覆盖图空白等问题。默认仍走有线回程。仅限已安装 ZWRT 的 512 MiB 机型，需使用 464 MiB 单系统 UBI（兼容版本 2.0）。请勿用于 256 MiB 机型。G100P Full 通过验包，G100P Lite 和 G100S 未上机。本次未刷写，详见[本版验包和复测步骤](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-b7d4bcac3d.md)及[上一版升级实测](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-a104c1a9a0.md)。使用外接硬盘时，升级前请先查看[中文文件名兼容说明](https://github.com/vhu231/ZWRT-Mod/blob/next/changelog/v2026.12.30-be86e0b9d7.md)。
 
 > **当前状态：Full 版已在一台 G100P-17N3 上实机验证。** 从 Heroicus 固件刷入、Wi-Fi、FTTR 主光猫带 G7615AV5 从光猫（测距、OMCI 下发、业务数据走光纤）和激光关断保护都已实测通过。本仓库现在提供**免拆刷机套件 zttl**（原厂 → ZWRT，以及从完整备份刷回原厂），但套件和过渡镜像都**还没有在实机上跑过**；Lite 版、上行 XG-PON 也未实机验证，逐项见[第七节](#七实机验证情况)。首次刷机请接好 TTL 串口、保存完整原厂备份。
 
@@ -357,7 +359,7 @@ zwrt-g100-restore -s 192.168.1.100:8000
 
 | 项目 | 状态 |
 | :--- | :--- |
-| 当前版本 `v2026.12.29-2d7fe85ee1`（Full） | **已抽查**（2026-12-29，只测改动过的部分）：保留配置升级成功，从光猫重新上线，自检没有失败项；重启后手机第一次切换 5G / 2.4G 就能连上；手机 5G（80 MHz）下行 801 Mbit/s，上行 660 Mbit/s；从光猫射频设置、拉黑和解除手机有效。其余项目没有重测 |
+| 旧版 ZFP `v2026.12.29-2d7fe85ee1`（Full） | **已抽查**（2026-12-29，只测改动过的部分）：保留配置升级成功，从光猫重新上线，自检没有失败项；重启后手机第一次切换 5G / 2.4G 就能连上；手机 5G（80 MHz）下行 801 Mbit/s，上行 660 Mbit/s；从光猫射频设置、拉黑和解除手机有效。其余项目没有重测 |
 | 更早的 `v2026.12.24-77b61fe908`（Full） | **已抽查**（2026-12-24）：保留配置升级成功，从光猫重新上线，误码 0，自检没有失败项；手机 5G（80 MHz）下行 785、上行 613 Mbit/s；下载途中 Wi-Fi 芯片复位约 1 秒恢复，整机复位和重载驱动后手机自动重连。其余项目没有重测 |
 | 更早的 `v2026.12.23-289535d904`（Full） | **已抽查**（2026-12-23）：从上一版保留配置升级成功，配置不变，从光猫重新上线，自检没有失败项；硬件转发 IPv6 UDP 不再丢校验和为 `0xFFFF` 的包。其余项目没有重测 |
 | 更早的 `v2026.12.23-facb2be91b`（Full） | **已验证**（2026-12-23）：保留配置升级（从本轮测试版）和不保留配置升级各一次成功，不保留配置时约 131 秒后能登录；从光猫自动入网；自检没有失败项。电脑到从光猫 1372–1419 Mbit/s；路由转发下行 1420、上行 949 Mbit/s；5G 手机下行 755、上行 489 Mbit/s，都走硬件。完整结果和已知风险见[更新日志](changelog/v2026.12.23-facb2be91b.md) |
