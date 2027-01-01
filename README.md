@@ -1,6 +1,6 @@
 # ZWRT-G100P-17N3 — 中兴 G100P-17N3（512 MiB 闪存）ZWRT 固件
 
-> **[2027 年 1 月 1 日 02:31 NNP 测试版](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2027.01.01-0231-9348e21ce0)** **G100S 勿刷。** 更新 FTTR 漫游转发表、带标签 VLAN 保活和 Mesh 快速设置。仅适用于 512 MiB 单系统 UBI 464 MiB 的 G100P-17N3 Full（兼容版本 2.0）。不支持 256 MiB、NoWiFi 或 G100S。详见[实测、校验和与限制](changelog/nnp-2027.01.01-0231-9348e21ce0.md)。仓库 `firmware/` 和下方旧版安装、互刷说明仅适用于 ZFP。请勿据此对 NNP 强刷或跨架构直接 OTA。 [上版 451199273f](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2027.01.01-0032-451199273f)。
+> **[2027 年 1 月 1 日 11:23 NNP 测试版](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2027.01.01-1123-8a9aa50c85)** **G100S 勿刷。** 跟进上游自动桥接，修正转发表项回收、影音限速误分类和 Mesh 覆盖图交互。仅适用于 G100P-17N3 512 MiB 单系统 UBI 464 MiB（兼容版本 2.0）的 Full。256 MiB、NoWiFi 和 G100S 均不适用。详见[实测、校验和与限制](changelog/nnp-2027.01.01-1123-8a9aa50c85.md)。仓库 `firmware/` 和下方旧版安装、互刷说明仅适用于 ZFP，勿跨架构直接 OTA。 [上版 9348e21ce0](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/nnp-2027.01.01-0231-9348e21ce0)。
 
 基于 [fxfall/ZWRT](https://github.com/fxfall/ZWRT)（ImmortalWrt `25.12-SNAPSHOT` + Linux 7.3 + ZFP V4.0 硬件加速）的修改版 [vhu231/ZWRT-Mod](https://github.com/vhu231/ZWRT-Mod)，面向 **中兴 G100P-17N3（512 MiB SPI-NAND 版）** 构建的 ZWRT 固件，分 **Full（FTTR 主光猫）** 和 **Lite（从节点）** 两个版本。本仓库放构建脚本、首次开机默认设置、预编译固件和说明。`firmware/` 里现在是 [`v2026.12.29-2d7fe85ee1`](https://github.com/vhu231/ZWRT-G100P-17N3/releases/tag/v2026.12.29-2d7fe85ee1)，和 Release 里是同一份文件；更新内容和升级步骤见[更新日志](changelog/v2026.12.29-2d7fe85ee1.md)，所有版本的日志在 [`changelog/`](changelog)。
 
